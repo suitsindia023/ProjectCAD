@@ -9,7 +9,8 @@
   link to share. Visitors must enter the password (any user name).
 
   The link is temporary: it changes every time and stops working when this
-  window is closed. Closing this window also removes the password, so the
+  window is closed. After setup-permanent-link.ps1 it uses your own permanent
+  link (a named tunnel in your Cloudflare account) instead. Closing this window also removes the password, so the
   server goes back to "this computer only".
 
   First run downloads cloudflared.exe from Cloudflare's GitHub releases into
@@ -25,6 +26,9 @@ $Ws = Join-Path $Root ".workstation"
 $Bin = Join-Path $Ws "bin"
 $Data = Join-Path $env:LOCALAPPDATA "PatternCAD\workstation"
 $PwFile = Join-Path $Data "tunnel-password.txt"
+$HostFile = Join-Path $Data "tunnel-hostname.txt"
+$TokenFile = Join-Path $Data "tunnel-token.txt"
+$Named = (Test-Path $HostFile) -and (Test-Path $TokenFile)
 $TunLog = Join-Path $Ws "tunnel.log"
 $Download = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
 
@@ -83,17 +87,36 @@ Set-Content -Path $PwFile -Value $pw -Encoding ascii -NoNewline
 $proc = $null
 try {
     if (Test-Path $TunLog) { Remove-Item -Force $TunLog }
-    Say "Starting the Cloudflare tunnel..."
-    $proc = Start-Process -FilePath $Cf -PassThru -NoNewWindow `
-        -ArgumentList @("tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:$Port", "--logfile", "`"$TunLog`"") `
-        -RedirectStandardError (Join-Path $Ws "tunnel.err.log")
     $url = $null
-    for ($i = 0; $i -lt 60 -and -not $url; $i++) {
-        Start-Sleep -Seconds 1
-        if ($proc.HasExited) { break }
-        if (Test-Path $TunLog) {
-            $m = Select-String -Path $TunLog -Pattern "https://[a-z0-9-]+\.trycloudflare\.com" | Select-Object -First 1
-            if ($m) { $url = $m.Matches[0].Value }
+    if ($Named) {
+        $own = (Get-Content -Raw $HostFile).Trim()
+        Say "Starting your permanent Cloudflare link (https://$own)..."
+        # The token goes through the environment, not the command line.
+        $env:TUNNEL_TOKEN = (Get-Content -Raw $TokenFile).Trim()
+        $proc = Start-Process -FilePath $Cf -PassThru -NoNewWindow `
+            -ArgumentList @("tunnel", "--no-autoupdate", "--logfile", "`"$TunLog`"", "run") `
+            -RedirectStandardError (Join-Path $Ws "tunnel.err.log")
+        Remove-Item Env:TUNNEL_TOKEN
+        for ($i = 0; $i -lt 60 -and -not $url; $i++) {
+            Start-Sleep -Seconds 1
+            if ($proc.HasExited) { break }
+            if ((Test-Path $TunLog) -and (Select-String -Path $TunLog -Pattern "Registered tunnel connection" -Quiet)) {
+                $url = "https://$own"
+            }
+        }
+        if (-not $url) { Fail "The permanent link did not start (check the token with setup-permanent-link). See $TunLog" }
+    } else {
+        Say "Starting the Cloudflare tunnel..."
+        $proc = Start-Process -FilePath $Cf -PassThru -NoNewWindow `
+            -ArgumentList @("tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:$Port", "--logfile", "`"$TunLog`"") `
+            -RedirectStandardError (Join-Path $Ws "tunnel.err.log")
+        for ($i = 0; $i -lt 60 -and -not $url; $i++) {
+            Start-Sleep -Seconds 1
+            if ($proc.HasExited) { break }
+            if (Test-Path $TunLog) {
+                $m = Select-String -Path $TunLog -Pattern "https://[a-z0-9-]+\.trycloudflare\.com" | Select-Object -First 1
+                if ($m) { $url = $m.Matches[0].Value }
+            }
         }
     }
     if (-not $url) { Fail "The tunnel did not start. See $TunLog" }
@@ -105,7 +128,7 @@ try {
     Write-Host "    Password:  $pw   (any user name)" -ForegroundColor Yellow
     Write-Host ""
     Write-Host "  The link is copied. Send the link and password to the people you choose."
-    Write-Host "  It may take up to a minute before the link opens."
+    if (-not $Named) { Write-Host "  It may take up to a minute before the link opens." }
     Write-Host "  Keep this window open. Close it (or press Ctrl+C) to stop sharing."
     Write-Host ""
     Wait-Process -Id $proc.Id

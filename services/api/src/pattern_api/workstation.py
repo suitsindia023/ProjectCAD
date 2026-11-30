@@ -16,7 +16,8 @@ It listens on 127.0.0.1 only and has no accounts: anyone who can use this
 computer can use it. Sharing through a Cloudflare quick tunnel
 (``deploy/workstation/share-online.ps1``) is allowed only while a tunnel
 password file exists in the data folder: requests addressed to a
-``*.trycloudflare.com`` host must then give that password (HTTP Basic), and
+``*.trycloudflare.com`` host (or the permanent host named in
+``tunnel-hostname.txt`` for a named tunnel) must then give that password (HTTP Basic), and
 repeated wrong passwords are slowed down. It is not multi-user, has no audit trail and no
 revisions — those need the control plane (Atelier install). Not for customer
 data.
@@ -70,6 +71,8 @@ MAX_BODY_BYTES = 8 * 1024 * 1024
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 TUNNEL_HOST = re.compile(r"^[a-z0-9-]{1,63}\.trycloudflare\.com$")
 TUNNEL_PASSWORD_FILE = "tunnel-password.txt"  # noqa: S105 - a file name, not a password
+TUNNEL_HOSTNAME_FILE = "tunnel-hostname.txt"  # the permanent link's host, e.g. cad.example.com
+HOSTNAME = re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
 MAX_FAILURES = 10
 FAILURE_WINDOW_S = 600.0
 
@@ -79,6 +82,7 @@ class TunnelGate:
 
     def __init__(self, data_dir: pathlib.Path) -> None:
         self.file = data_dir / TUNNEL_PASSWORD_FILE
+        self.host_file = data_dir / TUNNEL_HOSTNAME_FILE
         self.failures: dict[str, list[float]] = {}
 
     def password(self) -> str | None:
@@ -87,6 +91,16 @@ class TunnelGate:
         except OSError:
             return None
         return pw if len(pw) >= 8 else None
+
+    def is_tunnel_host(self, host: str) -> bool:
+        """A quick-tunnel host, or the permanent host set up for a named tunnel."""
+        if TUNNEL_HOST.match(host):
+            return True
+        try:
+            own = self.host_file.read_text(encoding="utf-8-sig").strip().lower()
+        except OSError:
+            return False
+        return bool(HOSTNAME.match(own)) and host == own
 
     def check(self, request: Request) -> Response | None:
         """None when the visitor may pass, else the response to send."""
@@ -222,7 +236,7 @@ def create_app(cfg: WorkstationConfig) -> FastAPI:
         # a Cloudflare quick-tunnel host passes only with the tunnel password.
         host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]").lower()
         if host not in LOCAL_HOSTS:
-            if not TUNNEL_HOST.match(host):
+            if not gate.is_tunnel_host(host):
                 return Response(status_code=421)
             refused = gate.check(request)
             if refused is not None:
