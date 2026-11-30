@@ -243,3 +243,21 @@ def test_cloudflare_tunnel_needs_the_password(ws: tuple[TestClient, dict[str, st
     assert c.get("/health", headers=basic("silk-and-zari")).status_code == 429
     (data / "tunnel-password.txt").unlink()
     assert c.get("/health", headers={**tun, "cf-connecting-ip": "198.51.100.1"}).status_code == 421
+
+
+def test_permanent_tunnel_host_is_allowed_only_when_named(
+    ws: tuple[TestClient, dict[str, str], pathlib.Path],
+) -> None:
+    import base64
+
+    c, _, data = ws
+    (data / "tunnel-password.txt").write_text("silk-and-zari")
+    auth = "Basic " + base64.b64encode(b"x:silk-and-zari").decode()
+    own = {"host": "cad.example.com", "authorization": auth}
+    assert c.get("/health", headers=own).status_code == 421  # no permanent host set up
+    (data / "tunnel-hostname.txt").write_text("CAD.example.com\n")
+    assert c.get("/health", headers=own).status_code == 200
+    assert c.get("/health", headers={"host": "cad.example.com"}).status_code == 401
+    assert c.get("/health", headers={**own, "host": "evil.example.com"}).status_code == 421
+    (data / "tunnel-password.txt").unlink()
+    assert c.get("/health", headers=own).status_code == 421  # not sharing
