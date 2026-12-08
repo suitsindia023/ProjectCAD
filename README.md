@@ -145,4 +145,3 @@ docs/            Design docs, architecture decisions, governance
 - [Clean-room policy](docs/governance/CLEAN_ROOM_POLICY.md): Pattern CAD is developed independently. Existing commercial CAD tools are used only as references for file compatibility.
 
 ---
-[GitHub](https://github.com/anuja-snair) · [LinkedIn](https://www.linkedin.com/in/anuja-s-nair-777315322/) · [Email](mailto:anujasajeevnair0981@gmail.com)
