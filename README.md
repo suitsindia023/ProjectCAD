@@ -1,63 +1,148 @@
-# Pattern CAD Platform v3.0
+# Pattern CAD
 
-**Status:** Phase 1 — Sprints 1–3 implemented (P1-001 → P1-030), `AI_IMPLEMENTED_PENDING_HUMAN_REVIEW`. Next: Sprint 4 (P1-031).
+**AI-assisted 2D garment pattern drafting. Describe a garment, enter body measurements, and get real sewing pattern pieces, not just a picture of the garment.**
 
-This repository is the source code and governance home for the Pattern CAD Platform v3.0,
-an independent apparel pattern CAD / made-to-measure / AI-assisted pattern engineering
-platform.
+![Status](https://img.shields.io/badge/status-working%20prototype-orange)
+![Phase](https://img.shields.io/badge/phase-1%20foundation-blue)
+![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white)
+![Python](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Tauri](https://img.shields.io/badge/Tauri-24C8DB?logo=tauri&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 
-## Governance
+---
 
-All contributors and AI models must follow the authority order documented in
-[docs/governance/AUTHORITY_ORDER.md](docs/governance/AUTHORITY_ORDER.md).
+## What it is
 
-The controlling specifications reside in the external `LLM Handoff` workspace.
-See [docs/specification/SPECIFICATION_MANIFEST.md](docs/specification/SPECIFICATION_MANIFEST.md)
-for the complete list of controlling sources and their SHA-256 digests.
+Pattern CAD turns a plain-language request like *"a straight-leg trouser with a flat front"* plus your body measurements into actual 2D pattern pieces. Each piece has accurate dimensions, curves, darts, notches, seam allowances, and both cutting and sewing lines. You can download the result, edit it in the browser and export it for cutting.
 
-## Clean-room policy
+Most "AI fashion" tools generate images. Pattern CAD generates **geometry you can cut fabric from**.
 
-This project is developed under a clean-room policy. Gerber and Optitex are
-interoperability references only. See [docs/governance/CLEAN_ROOM_POLICY.md](docs/governance/CLEAN_ROOM_POLICY.md).
+### Who it's for
 
-## Quick start
+- **Beginners** can describe a garment and get a pattern made to their exact size, without knowing how to draft.
+- **Professional pattern makers** get a drafting assistant. It produces the first draft and handles the repetitive work, and they check and refine the result.
 
-```sh
-make doctor      # check pinned toolchains (Rust 1.97.1, Node 24.18.0, pnpm 11.21.0, Python 3.13)
-make bootstrap   # + install frozen project-local dependencies
-make preflight   # CI-equivalent: fmt, lint, types, boundaries, contracts, tests
-make db-test     # migrations + two-tenant RLS (needs PATTERN_TEST_DATABASE_URL)
-make dev         # API (dev_header auth) + web shell
-make desktop-dev # Tauri desktop shell
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Describe the garment<br/>text + optional photo] --> B[AI assistant<br/>picks a garment draft<br/>and reads the values you gave]
+    B --> C[You check and confirm<br/>every measurement]
+    C --> D[Rust drafting engine<br/>draws the pattern pieces]
+    D --> E[Review and approve<br/>by a pattern maker]
+    E --> F[Final pattern<br/>.pattx / SVG / DXF]
 ```
 
-## Repository structure
+1. **Describe:** write what you want, and optionally add a reference photo for style cues.
+2. **Interpret:** the AI assistant chooses the right garment draft from the catalogue, picks out values stated in your text, and asks for anything missing.
+3. **Confirm:** you check, edit and confirm every measurement. Nothing is guessed or filled in silently.
+4. **Draft:** a deterministic drafting engine written in Rust builds the pattern geometry.
+5. **Review:** a pattern maker reviews and approves the result through the revision workflow.
 
-- `crates/` — Rust kernel: `domain` (CGDM v0.1, ids, mm units, tolerance profiles),
-  `geometry` (curves, loop validation), `validation` (levels, rule IDs), `commands`
-  (transactions, move-anchor, undo/redo, journal), `pattx` (writer, secure reader),
-  `workspace` (atomic save, crash recovery), `mtm` (measurement registry, body profile,
-  style, block catalogue, POMs), `pattern_recipes` (safe recipe DSL), `alterations`
-  (rule precedence), `generation` (plan validation and deterministic generation).
-- `apps/web/` — React workspace shell; `apps/desktop/` — Tauri shell and native bridge.
-- `packages/command_registry/` — command IDs, permissions, shortcut profiles, dispatcher.
-- `services/api/` — FastAPI control plane (error contract, tenant context).
-- `migrations/` — PostgreSQL schema with forced row-level security; `tests/db/` RLS tests.
-- `contracts/` — JSON Schemas (Phase 0 boundary + CGDM + events), OpenAPI.
-- `fixtures/contracts/` — valid/invalid contract fixtures (synthetic only).
-- `fixtures/mock_trouser/` — SYNTHETIC_NOT_FOR_PRODUCTION pipeline fixture set and generated outputs.
-- `tools/` — bootstrap, conformance (crate boundaries, contracts), DB migration runner.
-- `docs/governance/` — authority order, decision register, SME-required register,
-  risk register, assumption register, release-evidence register, human-review-debt
-  register, clean-room policy.
-- `docs/adr/` — architecture decision records.
-- `docs/issues/` — issue packets and completion reports.
-- `docs/specification/` — portable specification provenance.
-- `sme_intake/` — Pattern-Master intake forms and schemas (no production values).
-- `.github/` — CODEOWNERS, PR/issue templates, branch-protection policy.
+### Design principles
 
-## Current phase
+- **The AI never draws geometry.** It only chooses a draft and quotes values from your request. All the shapes come from the Rust engine, so results are exact and repeatable.
+- **Garments are data, not code.** Each garment is a small *draft* file, written in a purpose-built drafting language that works like a cutter drafting on paper: place points, measure from them, join them, and shape curves through them. Adding a garment means writing a draft file, not changing the platform.
+- **Exact, repeatable results.** The engine uses unit-checked lengths in millimetres and plain arithmetic, so the same inputs give bit-identical output on every machine.
+- **A person is always in the loop.** Drafting needs confirmed inputs, and pattern makers sign off on drafts and results.
+- **Photos never set measurements.** A reference image only adds style cues.
 
-Phase 1 — Foundation and Synthetic Trouser Vertical Slice. See the Phase 1
-Implementation Launch Pack in the `LLM Handoff` workspace for the full 60-issue
-backlog and sprint gates.
+---
+
+## What's built so far
+
+| Area | Highlights |
+|---|---|
+| **Drafting engine (Rust)** | Domain model with mm units and tolerance profiles; curves, offsets and loop validation; the draft language and its runtime; a safe pattern-recipe language; deterministic generation pipeline |
+| **Made-to-measure** | Measurement registry, body profiles, style specs, block catalogue, points of measure, seam allowances and alteration rules |
+| **Editing** | Command engine with transactions, undo/redo and a journal; move-anchor editing; atomic save and crash recovery |
+| **File formats** | `.pattx` pattern package (writer and secure reader); DXF and neutral interchange export |
+| **Web app (React + TypeScript)** | Guided flow: describe → measurements → style → plan review → validation → pattern editor → approval. Also a CAD canvas, inspector and command palette |
+| **Desktop app (Tauri)** | Native shell running the same Rust kernel |
+| **API (Python + FastAPI)** | Garment draft catalogue, AI garment intake, pattern drafting endpoint, multi-tenant context and error contract |
+| **Data and security** | PostgreSQL with row-level security per tenant, JSON Schema contracts and OpenAPI spec |
+| **Deployment** | Docker Compose setup, a one-click Windows workstation launcher, and sharing online through Cloudflare Tunnel |
+
+The first end-to-end slice is a **trouser** pattern, built and tested with synthetic data.
+
+---
+
+## Tech stack
+
+- **Drafting kernel:** Rust (a workspace of focused crates such as `geometry`, `draft`, `generation`, `mtm`, `editor` and `interchange`)
+- **Backend:** Python 3.13, FastAPI
+- **Frontend:** React, TypeScript, Vite
+- **Desktop:** Tauri
+- **Database:** PostgreSQL (with row-level security)
+- **Contracts:** JSON Schema, OpenAPI
+- **Deployment:** Docker Compose, Cloudflare Tunnel
+- **CI:** GitHub Actions
+
+---
+
+## Getting started
+
+**Requirements:** Rust 1.97.1, Node 24.18.0, pnpm 11.21.0, Python 3.13 (versions are pinned).
+
+```sh
+make doctor       # check your toolchain versions
+make bootstrap    # install project dependencies
+make preflight    # format, lint, type-check, contract checks and tests
+make dev          # start the API and the web app
+make desktop-dev  # start the Tauri desktop app
+```
+
+**On Windows**, you can also use the launchers in `deploy/workstation/`:
+
+- `Start Pattern CAD (no Docker).cmd`: runs the app locally
+- `Share Pattern CAD online (Cloudflare).cmd`: shares your running copy through a Cloudflare Tunnel link
+
+For a Docker-based install, see [`deploy/README.md`](deploy/README.md).
+
+> The web app has a browser demo mode that replays recorded engine output, so you can explore the screens without running the server.
+
+---
+
+## Project structure
+
+```
+crates/          Rust drafting kernel (geometry, draft language, generation, MTM, editor, file formats)
+apps/web/        React + TypeScript web app
+apps/desktop/    Tauri desktop app
+services/api/    FastAPI backend
+migrations/      PostgreSQL schema with row-level security
+contracts/       JSON Schemas and OpenAPI spec
+fixtures/        Synthetic test data and garment drafts
+deploy/          Docker, Windows launchers, Cloudflare sharing
+docs/            Design docs, architecture decisions, governance
+```
+
+---
+
+## Roadmap
+
+- [x] Rust drafting kernel and draft language
+- [x] Guided web workflow and CAD editor
+- [x] First end-to-end garment (trouser, synthetic data)
+- [x] DXF and `.pattx` export
+- [ ] Connect a production AI provider (a deterministic mock is used for now)
+- [ ] Image analysis for style cues from reference photos
+- [ ] More garments, plus combining parts (necklines, collars, sleeves, skirts, closures) into new designs
+- [ ] Learning from pattern-maker corrections, building a growing set of expert-verified patterns
+
+---
+
+## Documentation
+
+- [Prompt to pattern](docs/drafting/PROMPT_TO_PATTERN.md): how a description becomes a pattern
+- [Draft language](docs/drafting/DRAFT_LANGUAGE.md): the drafting language used to define garments
+- [Architecture decisions](docs/adr/)
+- [Governance](docs/governance/): authority order, decision, risk and review registers
+- [Clean-room policy](docs/governance/CLEAN_ROOM_POLICY.md): Pattern CAD is developed independently. Existing commercial CAD tools are used only as references for file compatibility.
+
+---
+[GitHub](https://github.com/anuja-snair) · [LinkedIn](https://www.linkedin.com/in/anuja-s-nair-777315322/) · [Email](mailto:anujasajeevnair0981@gmail.com)
