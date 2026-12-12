@@ -69,3 +69,4 @@ deploy/compose/backups/
 
 # Workstation build output and Python environment (SPIKE-005)
 .workstation/
+*.tsbuildinfo

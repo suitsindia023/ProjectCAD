@@ -22,6 +22,7 @@ import {
   type DraftPatternRequest,
   type DraftPatternResult,
   type GarmentDraft,
+  type PatternSuggestion,
   type ProductionReport,
   type Registries,
   type Revision,
@@ -149,10 +150,33 @@ export function demoRegistries(): Registries {
   };
 }
 
+/** A light word-overlap picker for the offline demo (the server uses the real one). */
+function demoSuggest(text: string): readonly PatternSuggestion[] {
+  const q = new Set((text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 1));
+  if (q.size === 0) return [];
+  return demoGarmentDrafts()
+    .map((d) => {
+      const hay = `${d.display_name} ${d.garment_family} ${d.description}`.toLowerCase();
+      const words = new Set(hay.match(/[a-z0-9]+/g) ?? []);
+      const matched = [...q].filter((w) => words.has(w));
+      return {
+        draft_id: d.draft_id,
+        display_name: d.display_name,
+        garment_family: d.garment_family,
+        score: matched.length / q.size,
+        matched_terms: matched,
+      };
+    })
+    .filter((s) => s.score > 0)
+    .sort((a, b) => b.score - a.score || a.draft_id.localeCompare(b.draft_id))
+    .slice(0, 5);
+}
+
 export function demoWorkflow(revisions: readonly Revision[] = []): WorkflowServices {
   return {
     mode: "demo",
     garmentDrafts: () => Promise.resolve(demoGarmentDrafts()),
+    suggestPatterns: (text) => Promise.resolve(demoSuggest(text)),
     garmentIntake: () => readOnly("The assistant"),
     draftPattern: (_p, req) => recordedDraft(req),
     patternEdit: () => readOnly("The editing assistant"),

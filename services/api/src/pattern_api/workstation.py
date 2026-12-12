@@ -55,12 +55,16 @@ from .drafting import (
     GarmentIntakeResponse,
     PatternEditRequest,
     PatternEditResponse,
+    SuggestRequest,
+    SuggestResponse,
     build_catalogue,
+    build_pattern_index,
     drafts_out,
     mock_gateway,
     run_draft,
     run_intake,
     run_pattern_edit,
+    run_suggest,
 )
 from .errors import ApiError, install_error_handlers
 from .routers.evaluation import EVALUATION_ACTOR, EVALUATION_ROLES, EvaluationIdentity
@@ -227,6 +231,7 @@ def create_app(cfg: WorkstationConfig) -> FastAPI:
     store = Store(pathlib.Path(cfg.data_dir))
     app.state.store = store
     catalogue: list[GarmentDraft] = build_catalogue(cfg.drafts_dir, cfg.kernel_cli, cfg.kernel_timeout_s)
+    pattern_index = build_pattern_index(catalogue)
     gateway = mock_gateway()
     gate = TunnelGate(pathlib.Path(cfg.data_dir))
 
@@ -279,6 +284,10 @@ def create_app(cfg: WorkstationConfig) -> FastAPI:
     @api.get("/garment-drafts", response_model=GarmentDraftsOut)
     def garment_drafts(t: Tenant) -> GarmentDraftsOut:
         return drafts_out(catalogue)
+
+    @api.post("/assistant/suggest", response_model=SuggestResponse)
+    def suggest(body: SuggestRequest, t: Tenant) -> SuggestResponse:
+        return run_suggest(pattern_index, body)
 
     @api.post("/projects/{project_id}/assistant/garment-intake", response_model=GarmentIntakeResponse)
     def garment_intake(project_id: uuid.UUID, body: GarmentIntakeRequest, t: Tenant) -> GarmentIntakeResponse:

@@ -297,3 +297,12 @@ th { font-weight: 500; color: var(--gold); border-bottom: 1px solid var(--gold-d
 }
 .pe-side .values input { color: var(--ink); background: var(--bg); }
 .pe-side h4, .pe-chat h4 { font-family: var(--serif); font-size: 1.2rem; color: var(--gold); font-weight: 600; }
+
+/* Semantic pattern picker shortlist on the Describe screen (SPIKE-025). */
+.describe .suggestions { margin: 4px 0 12px; }
+.describe .suggestions p { margin: 0 0 6px; font-size: 13px; }
+.describe .suggestion-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; }
+.describe .suggestion-list .chip { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px; border: 1px solid var(--gold-deep); border-radius: 999px; background: var(--surface); color: var(--paper); cursor: pointer; }
+.describe .suggestion-list .chip:hover:not(:disabled) { border-color: var(--gold-bright); background: #1a1712; }
+.describe .suggestion-list .chip .name { font-weight: 600; }
+.describe .suggestion-list .chip .fam { font-size: 12px; }
