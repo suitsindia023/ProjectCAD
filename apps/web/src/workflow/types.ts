@@ -194,6 +194,14 @@ export interface GarmentField {
   readonly help: string;
   readonly range_mm?: readonly [number, number] | null;
 }
+/** A semantic picker hit: a library garment near the typed request. */
+export interface PatternSuggestion {
+  readonly draft_id: string;
+  readonly display_name: string;
+  readonly garment_family: string;
+  readonly score: number;
+  readonly matched_terms: readonly string[];
+}
 export interface GarmentDraft {
   readonly draft_id: string;
   readonly draft_version: number;
@@ -313,6 +321,8 @@ export interface DraftPatternResult {
 export interface WorkflowServices {
   readonly mode: "api" | "demo";
   garmentDrafts(): Promise<readonly GarmentDraft[]>;
+  /** Semantic picker: library garments nearest to a free-text request (best first). */
+  suggestPatterns(text: string, k?: number): Promise<readonly PatternSuggestion[]>;
   /** `draftId`: the garment the person already chose; values are then read for it only. */
   garmentIntake(projectId: string, text: string, image?: ImageUpload, draftId?: string): Promise<GarmentIntake>;
   draftPattern(projectId: string, request: DraftPatternRequest): Promise<DraftPatternResult>;

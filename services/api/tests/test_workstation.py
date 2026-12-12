@@ -261,3 +261,23 @@ def test_permanent_tunnel_host_is_allowed_only_when_named(
     assert c.get("/health", headers={**own, "host": "evil.example.com"}).status_code == 421
     (data / "tunnel-password.txt").unlink()
     assert c.get("/health", headers=own).status_code == 421  # not sharing
+
+
+def test_suggest_ranks_nearest_garment(ws: tuple[TestClient, dict[str, str], pathlib.Path]) -> None:
+    """The semantic picker returns a ranked shortlist for a free-text request."""
+    c, h, _ = ws
+    r = c.post("/v1/assistant/suggest", json={"text": "a loose A-line dress for a little girl", "k": 3}, headers=h)
+    assert r.status_code == 200, r.text
+    items = r.json()["items"]
+    assert items, "expected at least one suggestion"
+    assert items[0]["draft_id"] == "zarapkar_a_line_frock"
+    assert items[0]["score"] >= items[-1]["score"]  # ranked
+    assert items[0]["matched_terms"]
+
+    # Family filter restricts the shortlist.
+    r = c.post("/v1/assistant/suggest", json={"text": "dress", "k": 10, "family": "frock"}, headers=h)
+    assert r.status_code == 200, r.text
+    assert {i["garment_family"] for i in r.json()["items"]} == {"frock"}
+
+    # Needs the workstation identity header like the other routes (tenant guard → 404).
+    assert c.post("/v1/assistant/suggest", json={"text": "dress"}).status_code == 404

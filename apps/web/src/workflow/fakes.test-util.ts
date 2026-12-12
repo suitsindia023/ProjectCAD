@@ -23,6 +23,7 @@ export function fakeWorkflow(over: Partial<WorkflowServices> = {}): WorkflowServ
   return {
     mode: "api",
     garmentDrafts: vi.fn(async () => demoGarmentDrafts()),
+    suggestPatterns: vi.fn(async () => []),
     garmentIntake: vi.fn(async () => {
       throw new Error("not stubbed");
     }),

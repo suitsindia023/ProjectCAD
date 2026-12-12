@@ -14,6 +14,7 @@ import {
   type ImageUpload,
   type IntakeResult,
   type PatternEditReply,
+  type PatternSuggestion,
   type PlanResult,
   type Registries,
   type Revision,
@@ -70,6 +71,14 @@ export function apiWorkflow(baseUrl: string, identity: ApiIdentity, f: Fetch = f
   return {
     mode: "api",
     garmentDrafts: async () => (await call<{ drafts: readonly GarmentDraft[] }>("GET", "/v1/garment-drafts")).drafts,
+    // Enhancement, not critical: a server without the picker (control plane) just yields none.
+    suggestPatterns: async (text, k = 5) => {
+      try {
+        return (await call<{ items: readonly PatternSuggestion[] }>("POST", "/v1/assistant/suggest", { text, k })).items;
+      } catch {
+        return [];
+      }
+    },
     garmentIntake: (id, text, image?: ImageUpload, draftId?: string) =>
       call<GarmentIntake>("POST", `${p(id)}/assistant/garment-intake`, {
         text,

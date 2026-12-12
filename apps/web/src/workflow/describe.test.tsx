@@ -161,6 +161,21 @@ describe("DescribeScreen", () => {
     expect(garmentIntake).not.toHaveBeenCalled();
   });
 
+  it("shows nearest-pattern suggestions as you type and picks one on click", async () => {
+    const suggestPatterns = vi.fn(async () => [
+      { draft_id: skirt.draft_id, display_name: skirt.display_name, garment_family: "skirt", score: 0.42, matched_terms: ["gore"] },
+    ]);
+    const wf = fakeWorkflow({ suggestPatterns });
+    render(<DescribeScreen projectId="p-sug" workflow={wf} />);
+    await userEvent.type(screen.getByLabelText("Description"), "four gore skirt");
+    const chip = await screen.findByRole("button", { name: new RegExp(skirt.display_name) });
+    await waitFor(() => expect(suggestPatterns).toHaveBeenCalled());
+    await userEvent.click(chip);
+    // Picking a suggestion selects that garment draft and hides the shortlist.
+    expect((screen.getByLabelText("Garment draft") as HTMLSelectElement).value).toBe(skirt.draft_id);
+    expect(screen.queryByLabelText("Nearest patterns")).toBeNull();
+  });
+
   it("reads the description, keeps every value unconfirmed until the person fills and confirms them", async () => {
     const wf = fakeWorkflow({
       garmentIntake: vi.fn(async () => INTAKE),

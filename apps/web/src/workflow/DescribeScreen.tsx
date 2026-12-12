@@ -24,6 +24,7 @@ import type {
   GarmentField,
   GarmentIntake,
   ImageUpload,
+  PatternSuggestion,
   WorkflowServices,
 } from "./types.ts";
 
@@ -127,6 +128,7 @@ export function DescribeScreen({
   const [image, setImage] = useState<ImageUpload | null>(null);
   const [intake, setIntake] = useState<GarmentIntake | null>(null);
   const [draftId, setDraftId] = useState<string>("");
+  const [suggestions, setSuggestions] = useState<readonly PatternSuggestion[]>([]);
   const [values, setValues] = useState<Record<string, Entry>>({});
   const [checked, setChecked] = useState(false);
   const [result, setResult] = useState<DraftPatternResult | null>(null);
@@ -140,6 +142,26 @@ export function DescribeScreen({
   useEffect(() => {
     workflow.garmentDrafts().then(setDrafts, setError);
   }, [workflow]);
+
+  // Semantic picker: as the garment is described, show the nearest library patterns.
+  // Only before a draft is chosen, so it guides rather than fights a manual pick.
+  useEffect(() => {
+    if (draftId !== "" || text.trim().length < 3) {
+      setSuggestions([]);
+      return;
+    }
+    let live = true;
+    const id = setTimeout(() => {
+      workflow.suggestPatterns(text, 4).then(
+        (s) => live && setSuggestions(s),
+        () => live && setSuggestions([]),
+      );
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(id);
+    };
+  }, [workflow, text, draftId]);
 
   // Details typed on the projects page ("New pattern"): read them straight away.
   useEffect(() => {
@@ -279,6 +301,21 @@ export function DescribeScreen({
           onChange={(e) => setText(e.target.value)}
         />
       </label>
+      {suggestions.length > 0 && (
+        <div className="suggestions" aria-label="Nearest patterns">
+          <p className="muted">Nearest patterns in the library:</p>
+          <ul className="suggestion-list">
+            {suggestions.map((s) => (
+              <li key={s.draft_id}>
+                <button type="button" className="chip" onClick={() => choose(s.draft_id)}>
+                  <span className="name">{s.display_name}</span>
+                  <span className="muted fam">{s.garment_family}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <label className="block">
         Reference image (optional)
         <input

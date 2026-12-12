@@ -35,6 +35,7 @@ from pattern_ai.gateway import Gateway, TenantAiPolicy
 from pattern_ai.mock_handlers import HANDLERS
 from pattern_ai.pattern_edit import MAX_TEXT_CHARS as MAX_EDIT_TEXT_CHARS
 from pattern_ai.pattern_edit import propose_pattern_edits
+from pattern_ai.pattern_index import PatternIndex
 from pattern_ai.providers import MockProvider
 from pydantic import BaseModel, Field
 
@@ -171,6 +172,51 @@ class GarmentIntakeResponse(BaseModel):
     image: ImageStatusOut
     provider: str | None
     template: str | None
+
+
+class SuggestRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=MAX_TEXT_CHARS)
+    k: int = Field(default=5, ge=1, le=20)
+    # Limit to one garment family when the type is already known.
+    family: str | None = Field(default=None, pattern=r"^[a-z][a-z_]{1,31}$")
+
+
+class SuggestionOut(BaseModel):
+    draft_id: str
+    display_name: str
+    garment_family: str
+    score: float
+    matched_terms: list[str]
+
+
+class SuggestResponse(BaseModel):
+    items: list[SuggestionOut]
+
+
+def build_pattern_index(catalogue: list[GarmentDraft]) -> PatternIndex:
+    """Build the semantic picker's index once from the loaded catalogue."""
+    return PatternIndex.build(catalogue)
+
+
+def run_suggest(index: PatternIndex, body: SuggestRequest) -> SuggestResponse:
+    """Rank the library by how near each garment is to the free-text request.
+
+    Retrieval only: it proposes garments to pick from; the structured checks in
+    ``run_intake`` and the kernel still gate what is actually drafted.
+    """
+    hits = index.search(body.text, k=body.k, family=body.family, min_score=0.0)
+    return SuggestResponse(
+        items=[
+            SuggestionOut(
+                draft_id=s.draft_id,
+                display_name=s.display_name,
+                garment_family=s.garment_family,
+                score=s.score,
+                matched_terms=list(s.matched_terms),
+            )
+            for s in hits
+        ]
+    )
 
 
 def run_intake(
