@@ -176,6 +176,30 @@ describe("DescribeScreen", () => {
     expect(screen.queryByLabelText("Nearest patterns")).toBeNull();
   });
 
+  it("made-to-measure: fills a picked pattern from saved customer measurements and saves them", async () => {
+    const saveMeasurementProfile = vi.fn(async (_id: string, mm: Readonly<Record<string, number>>) => ({
+      measurements_mm: mm,
+      updated_at: "2026-12-13T00:00:00Z",
+    }));
+    const wf = fakeWorkflow({
+      measurementProfile: vi.fn(async () => ({ measurements_mm: { waist: 700 }, updated_at: "2026-12-13T00:00:00Z" })),
+      saveMeasurementProfile,
+    });
+    render(<DescribeScreen projectId="p-mtm" workflow={wf} />);
+    // Pick the garment by hand; its fields appear.
+    await userEvent.selectOptions(await screen.findByLabelText("Garment draft"), skirt.draft_id);
+
+    // The saved waist (70 cm) fills the field on one click.
+    await userEvent.click(await screen.findByRole("button", { name: /Fill from saved measurements/ }));
+    expect((screen.getByLabelText("Waist") as HTMLInputElement).value).toBe("70");
+
+    // Entering and saving measurements stores them for reuse (codes in mm).
+    await userEvent.click(screen.getByRole("button", { name: /Save these measurements/ }));
+    await waitFor(() => expect(saveMeasurementProfile).toHaveBeenCalled());
+    const [, mm] = saveMeasurementProfile.mock.calls[0]!;
+    expect(mm.waist).toBe(700);
+  });
+
   it("reads the description, keeps every value unconfirmed until the person fills and confirms them", async () => {
     const wf = fakeWorkflow({
       garmentIntake: vi.fn(async () => INTAKE),

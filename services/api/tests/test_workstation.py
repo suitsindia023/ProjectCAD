@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import uuid
 
 import pytest
 from fastapi.testclient import TestClient
@@ -281,3 +282,30 @@ def test_suggest_ranks_nearest_garment(ws: tuple[TestClient, dict[str, str], pat
 
     # Needs the workstation identity header like the other routes (tenant guard → 404).
     assert c.post("/v1/assistant/suggest", json={"text": "dress"}).status_code == 404
+
+
+def test_measurement_profile_is_saved_and_reused(ws: tuple[TestClient, dict[str, str], pathlib.Path]) -> None:
+    """A customer's measurements are stored on the project and read back (made-to-measure)."""
+    c, h, _ = ws
+    pid = c.post("/v1/projects", json={"name": "Riya", "garment_family": "frock"}, headers=h).json()["project_id"]
+
+    # Empty to begin with.
+    r = c.get(f"/v1/projects/{pid}/measurements", headers=h)
+    assert r.status_code == 200 and r.json()["measurements_mm"] == {}
+
+    # Save a profile, get it back, and confirm it persists across requests.
+    body = {"measurements_mm": {"chest": 860.0, "full_length": 500.0}}
+    r = c.put(f"/v1/projects/{pid}/measurements", json=body, headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["measurements_mm"] == body["measurements_mm"]
+    assert r.json()["updated_at"]
+    assert c.get(f"/v1/projects/{pid}/measurements", headers=h).json()["measurements_mm"] == body["measurements_mm"]
+
+    # Out-of-range and bad codes are rejected.
+    m = f"/v1/projects/{pid}/measurements"
+    assert c.put(m, json={"measurements_mm": {"chest": -1}}, headers=h).status_code == 422
+    assert c.put(m, json={"measurements_mm": {"Chest": 860}}, headers=h).status_code == 422
+
+    # Unknown project and missing identity both refuse.
+    assert c.get(f"/v1/projects/{uuid.uuid4()}/measurements", headers=h).status_code == 404
+    assert c.get(f"/v1/projects/{pid}/measurements").status_code == 404

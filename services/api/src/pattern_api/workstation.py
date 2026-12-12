@@ -45,7 +45,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, FastAPI, Header, Request
 from fastapi.responses import FileResponse, Response
 from pattern_ai.garment_intake import GarmentDraft
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from .drafting import (
     DraftPatternRequest,
@@ -163,6 +163,33 @@ class ProjectCreate(BaseModel):
     synthetic: bool = False
 
 
+# A reusable customer measurement profile: enter the measurements once, then fit
+# any picked pattern to them (made-to-measure). Codes match the garment manifests.
+_CODE = r"^[a-z][a-z0-9_]{1,63}$"
+MAX_MEASUREMENT_MM = 5000.0
+
+
+class MeasurementProfileIn(BaseModel):
+    measurements_mm: dict[str, float] = Field(default_factory=dict)
+
+    @field_validator("measurements_mm")
+    @classmethod
+    def _check(cls, v: dict[str, float]) -> dict[str, float]:
+        if len(v) > 200:
+            raise ValueError("too many measurements")
+        for code, mm in v.items():
+            if not re.fullmatch(_CODE, code):
+                raise ValueError(f"invalid measurement code {code!r}")
+            if not (0.0 < mm <= MAX_MEASUREMENT_MM):
+                raise ValueError(f"measurement {code} out of range")
+        return v
+
+
+class MeasurementProfile(BaseModel):
+    measurements_mm: dict[str, float]
+    updated_at: datetime | None
+
+
 class Store:
     """Projects (names and garment family only) in ``<data>/workstation.json``."""
 
@@ -213,6 +240,33 @@ class Store:
             if p["project_id"] == str(project_id):
                 return Project.model_validate(p)
         raise ApiError(404, "not_found", "Project not found.")
+
+    def _row(self, project_id: uuid.UUID) -> dict[str, Any]:
+        for p in self.projects:
+            if p["project_id"] == str(project_id):
+                return p
+        raise ApiError(404, "not_found", "Project not found.")
+
+    def measurements(self, project_id: uuid.UUID) -> MeasurementProfile:
+        row = self._row(project_id)
+        return MeasurementProfile(
+            measurements_mm=dict(row.get("measurements_mm", {})),
+            updated_at=row.get("measurements_updated_at"),
+        )
+
+    def save_measurements(self, project_id: uuid.UUID, mm: dict[str, float]) -> MeasurementProfile:
+        with self.lock:
+            row = self._row(project_id)
+            row["measurements_mm"] = dict(mm)
+            row["measurements_updated_at"] = datetime.now(UTC).isoformat()
+            self._write(
+                {
+                    "schema_version": "pattern-workstation/0.1",
+                    "tenant_id": str(self.tenant_id),
+                    "projects": self.projects,
+                }
+            )
+            return MeasurementProfile(measurements_mm=dict(mm), updated_at=row["measurements_updated_at"])
 
 
 def _tenant(request: Request, x_tenant_id: Annotated[str | None, Header()] = None) -> uuid.UUID:
@@ -294,6 +348,16 @@ def create_app(cfg: WorkstationConfig) -> FastAPI:
         store.get(project_id)
         resp, _, _ = run_intake(gateway, t, body, catalogue)
         return resp
+
+    @api.get("/projects/{project_id}/measurements", response_model=MeasurementProfile)
+    def get_measurements(project_id: uuid.UUID, t: Tenant) -> MeasurementProfile:
+        store.get(project_id)
+        return store.measurements(project_id)
+
+    @api.put("/projects/{project_id}/measurements", response_model=MeasurementProfile)
+    def put_measurements(project_id: uuid.UUID, body: MeasurementProfileIn, t: Tenant) -> MeasurementProfile:
+        store.get(project_id)
+        return store.save_measurements(project_id, body.measurements_mm)
 
     @api.post("/projects/{project_id}/patterns/draft", response_model=DraftPatternResponse)
     def draft_pattern(project_id: uuid.UUID, body: DraftPatternRequest, t: Tenant) -> DraftPatternResponse:

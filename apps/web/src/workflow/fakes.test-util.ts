@@ -24,6 +24,8 @@ export function fakeWorkflow(over: Partial<WorkflowServices> = {}): WorkflowServ
     mode: "api",
     garmentDrafts: vi.fn(async () => demoGarmentDrafts()),
     suggestPatterns: vi.fn(async () => []),
+    measurementProfile: vi.fn(async () => ({ measurements_mm: {}, updated_at: null })),
+    saveMeasurementProfile: vi.fn(async (_id, mm) => ({ measurements_mm: mm, updated_at: "2026-12-13T00:00:00Z" })),
     garmentIntake: vi.fn(async () => {
       throw new Error("not stubbed");
     }),
