@@ -129,6 +129,7 @@ export function DescribeScreen({
   const [intake, setIntake] = useState<GarmentIntake | null>(null);
   const [draftId, setDraftId] = useState<string>("");
   const [suggestions, setSuggestions] = useState<readonly PatternSuggestion[]>([]);
+  const [profile, setProfile] = useState<Readonly<Record<string, number>>>({});
   const [values, setValues] = useState<Record<string, Entry>>({});
   const [checked, setChecked] = useState(false);
   const [result, setResult] = useState<DraftPatternResult | null>(null);
@@ -142,6 +143,18 @@ export function DescribeScreen({
   useEffect(() => {
     workflow.garmentDrafts().then(setDrafts, setError);
   }, [workflow]);
+
+  // The customer's saved measurements (made-to-measure): load once per project.
+  useEffect(() => {
+    let live = true;
+    workflow.measurementProfile(projectId).then(
+      (r) => live && setProfile(r.measurements_mm),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [workflow, projectId]);
 
   // Semantic picker: as the garment is described, show the nearest library patterns.
   // Only before a draft is chosen, so it guides rather than fights a manual pick.
@@ -256,6 +269,38 @@ export function DescribeScreen({
     }
     setValues(next);
     setChecked(false);
+  }
+
+  // Measurement codes this garment needs that the saved customer profile covers.
+  const savedForDraft = draft
+    ? draft.measurements.filter((m) => profile[m.code] !== undefined).map((m) => m.code)
+    : [];
+
+  function fillFromProfile() {
+    if (!draft) return;
+    const next = { ...values };
+    for (const m of draft.measurements) {
+      if (profile[m.code] !== undefined) {
+        next[m.code] = { text: toCm(profile[m.code]!), origin: "manual", evidence: "saved measurement" };
+      }
+    }
+    setValues(next);
+    setChecked(false);
+  }
+
+  async function saveMeasurements() {
+    if (!draft) return;
+    const mm: Record<string, number> = {};
+    for (const m of draft.measurements) {
+      const v = toMm(values[m.code]?.text ?? "");
+      if (v !== null) mm[m.code] = v;
+    }
+    try {
+      const saved = await workflow.saveMeasurementProfile(projectId, mm);
+      setProfile(saved.measurements_mm);
+    } catch (e) {
+      setError(e);
+    }
   }
 
   async function makePattern() {
@@ -502,6 +547,14 @@ export function DescribeScreen({
             </tbody>
           </table>
           <div className="actions">
+            {savedForDraft.length > 0 && (
+              <button type="button" className="ghost" onClick={fillFromProfile}>
+                Fill from saved measurements ({savedForDraft.length})
+              </button>
+            )}
+            <button type="button" className="ghost" onClick={() => void saveMeasurements()}>
+              Save these measurements for this customer
+            </button>
             {exampleOf(draft) && (
               <button type="button" className="ghost" onClick={useExample}>
                 Fill with the book's example values

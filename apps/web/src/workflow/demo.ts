@@ -177,6 +177,8 @@ export function demoWorkflow(revisions: readonly Revision[] = []): WorkflowServi
     mode: "demo",
     garmentDrafts: () => Promise.resolve(demoGarmentDrafts()),
     suggestPatterns: (text) => Promise.resolve(demoSuggest(text)),
+    measurementProfile: () => Promise.resolve({ measurements_mm: {}, updated_at: null }),
+    saveMeasurementProfile: () => readOnly("Saving measurements"),
     garmentIntake: () => readOnly("The assistant"),
     draftPattern: (_p, req) => recordedDraft(req),
     patternEdit: () => readOnly("The editing assistant"),

@@ -194,6 +194,11 @@ export interface GarmentField {
   readonly help: string;
   readonly range_mm?: readonly [number, number] | null;
 }
+/** A reusable customer measurement profile (made-to-measure), by code in mm. */
+export interface MeasurementProfile {
+  readonly measurements_mm: Readonly<Record<string, number>>;
+  readonly updated_at: string | null;
+}
 /** A semantic picker hit: a library garment near the typed request. */
 export interface PatternSuggestion {
   readonly draft_id: string;
@@ -323,6 +328,10 @@ export interface WorkflowServices {
   garmentDrafts(): Promise<readonly GarmentDraft[]>;
   /** Semantic picker: library garments nearest to a free-text request (best first). */
   suggestPatterns(text: string, k?: number): Promise<readonly PatternSuggestion[]>;
+  /** The project's saved customer measurements (made-to-measure), empty if none. */
+  measurementProfile(projectId: string): Promise<MeasurementProfile>;
+  /** Save the project's customer measurements (codes → mm). */
+  saveMeasurementProfile(projectId: string, measurementsMm: Readonly<Record<string, number>>): Promise<MeasurementProfile>;
   /** `draftId`: the garment the person already chose; values are then read for it only. */
   garmentIntake(projectId: string, text: string, image?: ImageUpload, draftId?: string): Promise<GarmentIntake>;
   draftPattern(projectId: string, request: DraftPatternRequest): Promise<DraftPatternResult>;

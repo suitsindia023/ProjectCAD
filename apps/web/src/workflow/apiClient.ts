@@ -13,6 +13,7 @@ import {
   type GarmentIntake,
   type ImageUpload,
   type IntakeResult,
+  type MeasurementProfile,
   type PatternEditReply,
   type PatternSuggestion,
   type PlanResult,
@@ -79,6 +80,12 @@ export function apiWorkflow(baseUrl: string, identity: ApiIdentity, f: Fetch = f
         return [];
       }
     },
+    measurementProfile: async (id) => {
+      const empty: MeasurementProfile = { measurements_mm: {}, updated_at: null };
+      return (await orNull(call<MeasurementProfile>("GET", `${p(id)}/measurements`))) ?? empty;
+    },
+    saveMeasurementProfile: (id, measurementsMm) =>
+      call<MeasurementProfile>("PUT", `${p(id)}/measurements`, { measurements_mm: measurementsMm }),
     garmentIntake: (id, text, image?: ImageUpload, draftId?: string) =>
       call<GarmentIntake>("POST", `${p(id)}/assistant/garment-intake`, {
         text,
