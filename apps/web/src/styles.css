@@ -306,3 +306,7 @@ th { font-weight: 500; color: var(--gold); border-bottom: 1px solid var(--gold-d
 .describe .suggestion-list .chip:hover:not(:disabled) { border-color: var(--gold-bright); background: #1a1712; }
 .describe .suggestion-list .chip .name { font-weight: 600; }
 .describe .suggestion-list .chip .fam { font-size: 12px; }
+
+/* Standard-size (grading) picker on the Describe screen (SPIKE-026). */
+.describe .size-pick { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 14px; }
+.describe .size-pick select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--gold-deep); background: var(--surface); color: var(--paper); }

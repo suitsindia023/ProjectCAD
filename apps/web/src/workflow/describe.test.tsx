@@ -176,6 +176,27 @@ describe("DescribeScreen", () => {
     expect(screen.queryByLabelText("Nearest patterns")).toBeNull();
   });
 
+  it("grading: fills a picked pattern's measurements for a standard size", async () => {
+    const wf = fakeWorkflow({
+      sizeCharts: vi.fn(async () => [
+        { name: "kids", display_name: "Kids (sample)", sizes: ["6y", "8y"], base_size: "6y", status: "sample_unverified", note: "" },
+      ]),
+      gradedSizes: vi.fn(async (draftId: string) => ({
+        draft_id: draftId,
+        chart: { name: "kids", display_name: "Kids (sample)", sizes: ["6y", "8y"], base_size: "6y", status: "sample_unverified", note: "" },
+        base_size: "6y",
+        sizes: [
+          { size: "6y", measurements_mm: { waist: 600 }, graded_codes: ["waist"], ungraded_codes: [] },
+          { size: "8y", measurements_mm: { waist: 680 }, graded_codes: ["waist"], ungraded_codes: [] },
+        ],
+      })),
+    });
+    render(<DescribeScreen projectId="p-grade" workflow={wf} />);
+    await userEvent.selectOptions(await screen.findByLabelText("Garment draft"), skirt.draft_id);
+    await userEvent.selectOptions(await screen.findByLabelText("Standard size"), "kids\u00008y");
+    await waitFor(() => expect((screen.getByLabelText("Waist") as HTMLInputElement).value).toBe("68"));
+  });
+
   it("made-to-measure: fills a picked pattern from saved customer measurements and saves them", async () => {
     const saveMeasurementProfile = vi.fn(async (_id: string, mm: Readonly<Record<string, number>>) => ({
       measurements_mm: mm,

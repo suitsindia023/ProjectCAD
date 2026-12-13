@@ -309,3 +309,27 @@ def test_measurement_profile_is_saved_and_reused(ws: tuple[TestClient, dict[str,
     # Unknown project and missing identity both refuse.
     assert c.get(f"/v1/projects/{uuid.uuid4()}/measurements", headers=h).status_code == 404
     assert c.get(f"/v1/projects/{pid}/measurements").status_code == 404
+
+
+def test_grading_lists_charts_and_grades_a_garment(ws: tuple[TestClient, dict[str, str], pathlib.Path]) -> None:
+    """A size chart is listed and grades a garment across sizes from its base example."""
+    c, h, _ = ws
+    charts = c.get("/v1/size-charts", headers=h).json()
+    assert any(ch["name"] == "kids_frocks" for ch in charts)
+    kids = next(ch for ch in charts if ch["name"] == "kids_frocks")
+    assert kids["status"] == "sample_unverified"  # not presented as verified
+
+    r = c.get("/v1/garment-drafts/zarapkar_a_line_frock/sizes/kids_frocks", headers=h)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert [s["size"] for s in body["sizes"]] == kids["sizes"]
+    chests = [s["measurements_mm"]["chest"] for s in body["sizes"]]
+    assert chests == sorted(chests) and len(set(chests)) == len(chests)  # grows per size
+    base_row = next(s for s in body["sizes"] if s["size"] == body["base_size"])
+    assert base_row["measurements_mm"]["chest"] == 560.0  # base = the book example
+    assert "chest" in base_row["graded_codes"]
+
+    # Unknown chart or garment → 404; missing identity → 404.
+    assert c.get("/v1/garment-drafts/zarapkar_a_line_frock/sizes/nope", headers=h).status_code == 404
+    assert c.get("/v1/garment-drafts/nope/sizes/kids_frocks", headers=h).status_code == 404
+    assert c.get("/v1/size-charts").status_code == 404

@@ -45,6 +45,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, FastAPI, Header, Request
 from fastapi.responses import FileResponse, Response
 from pattern_ai.garment_intake import GarmentDraft
+from pattern_ai.sizing import SizeChart, load_size_charts
 from pydantic import BaseModel, Field, field_validator
 
 from .drafting import (
@@ -53,18 +54,22 @@ from .drafting import (
     GarmentDraftsOut,
     GarmentIntakeRequest,
     GarmentIntakeResponse,
+    GradedSizesOut,
     PatternEditRequest,
     PatternEditResponse,
+    SizeChartOut,
     SuggestRequest,
     SuggestResponse,
     build_catalogue,
     build_pattern_index,
     drafts_out,
+    graded_sizes_out,
     mock_gateway,
     run_draft,
     run_intake,
     run_pattern_edit,
     run_suggest,
+    size_charts_out,
 )
 from .errors import ApiError, install_error_handlers
 from .routers.evaluation import EVALUATION_ACTOR, EVALUATION_ROLES, EvaluationIdentity
@@ -140,6 +145,8 @@ class WorkstationConfig(BaseModel):
     drafts_dir: str
     web_dir: str | None = None
     data_dir: str
+    # Size charts for grading; defaults to a "size_charts" folder beside the drafts.
+    size_charts_dir: str | None = None
     kernel_timeout_s: float = 30.0
 
 
@@ -286,6 +293,8 @@ def create_app(cfg: WorkstationConfig) -> FastAPI:
     app.state.store = store
     catalogue: list[GarmentDraft] = build_catalogue(cfg.drafts_dir, cfg.kernel_cli, cfg.kernel_timeout_s)
     pattern_index = build_pattern_index(catalogue)
+    charts_dir = cfg.size_charts_dir or str(pathlib.Path(cfg.drafts_dir).parent / "size_charts")
+    size_charts: dict[str, SizeChart] = load_size_charts(pathlib.Path(charts_dir))
     gateway = mock_gateway()
     gate = TunnelGate(pathlib.Path(cfg.data_dir))
 
@@ -342,6 +351,20 @@ def create_app(cfg: WorkstationConfig) -> FastAPI:
     @api.post("/assistant/suggest", response_model=SuggestResponse)
     def suggest(body: SuggestRequest, t: Tenant) -> SuggestResponse:
         return run_suggest(pattern_index, body)
+
+    @api.get("/size-charts", response_model=list[SizeChartOut])
+    def list_size_charts(t: Tenant) -> list[SizeChartOut]:
+        return size_charts_out(size_charts)
+
+    @api.get("/garment-drafts/{draft_id}/sizes/{chart}", response_model=GradedSizesOut)
+    def graded_sizes(draft_id: str, chart: str, t: Tenant) -> GradedSizesOut:
+        sc = size_charts.get(chart)
+        if sc is None:
+            raise ApiError(404, "not_found", "Size chart not found.")
+        for d in catalogue:
+            if d.draft_id == draft_id:
+                return graded_sizes_out(d, sc)
+        raise ApiError(404, "not_found", "Garment draft not found.")
 
     @api.post("/projects/{project_id}/assistant/garment-intake", response_model=GarmentIntakeResponse)
     def garment_intake(project_id: uuid.UUID, body: GarmentIntakeRequest, t: Tenant) -> GarmentIntakeResponse:

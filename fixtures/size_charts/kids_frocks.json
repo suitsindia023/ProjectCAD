@@ -1,0 +1,28 @@
+{
+  "schema_version": "size-chart/0.1",
+  "status": "sample_unverified",
+  "name": "kids_frocks",
+  "display_name": "Children's frocks (sample)",
+  "note": "SAMPLE grade increments for prototyping only. The step sizes below are illustrative and have NOT been verified by a pattern maker; confirm against a real size table before production use. Values are millimetres added per size step, relative to the base size (the book example).",
+  "sizes": ["2y", "4y", "6y", "8y", "10y", "12y"],
+  "base_size": "6y",
+  "increments_mm": {
+    "chest": 40,
+    "waist": 35,
+    "seat": 45,
+    "shoulder": 8,
+    "half_back": 12,
+    "neck": 10,
+    "full_length": 70,
+    "waist_length": 22,
+    "bodice_length": 22,
+    "bottom": 60,
+    "shoulder_with_sleeve": 10,
+    "sleeve_with_shoulder": 25,
+    "sleeve_length": 25,
+    "sleeve_round": 18,
+    "inside_leg": 55,
+    "knee": 40,
+    "belt_width": 0
+  }
+}

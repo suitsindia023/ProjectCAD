@@ -194,6 +194,28 @@ export interface GarmentField {
   readonly help: string;
   readonly range_mm?: readonly [number, number] | null;
 }
+/** A size chart used to grade patterns across sizes. */
+export interface SizeChartSummary {
+  readonly name: string;
+  readonly display_name: string;
+  readonly sizes: readonly string[];
+  readonly base_size: string;
+  readonly status: string;
+  readonly note: string;
+}
+/** One graded size of a garment: its measurements (mm) and which codes were graded. */
+export interface GradedSize {
+  readonly size: string;
+  readonly measurements_mm: Readonly<Record<string, number>>;
+  readonly graded_codes: readonly string[];
+  readonly ungraded_codes: readonly string[];
+}
+export interface GradedSizes {
+  readonly draft_id: string;
+  readonly chart: SizeChartSummary;
+  readonly base_size: string;
+  readonly sizes: readonly GradedSize[];
+}
 /** A reusable customer measurement profile (made-to-measure), by code in mm. */
 export interface MeasurementProfile {
   readonly measurements_mm: Readonly<Record<string, number>>;
@@ -328,6 +350,10 @@ export interface WorkflowServices {
   garmentDrafts(): Promise<readonly GarmentDraft[]>;
   /** Semantic picker: library garments nearest to a free-text request (best first). */
   suggestPatterns(text: string, k?: number): Promise<readonly PatternSuggestion[]>;
+  /** Size charts available for grading (empty if none configured). */
+  sizeCharts(): Promise<readonly SizeChartSummary[]>;
+  /** Grade a garment across a chart's sizes, from its base example. */
+  gradedSizes(draftId: string, chart: string): Promise<GradedSizes>;
   /** The project's saved customer measurements (made-to-measure), empty if none. */
   measurementProfile(projectId: string): Promise<MeasurementProfile>;
   /** Save the project's customer measurements (codes → mm). */
