@@ -25,6 +25,7 @@ import type {
   GarmentIntake,
   ImageUpload,
   PatternSuggestion,
+  SizeChartSummary,
   WorkflowServices,
 } from "./types.ts";
 
@@ -130,6 +131,7 @@ export function DescribeScreen({
   const [draftId, setDraftId] = useState<string>("");
   const [suggestions, setSuggestions] = useState<readonly PatternSuggestion[]>([]);
   const [profile, setProfile] = useState<Readonly<Record<string, number>>>({});
+  const [charts, setCharts] = useState<readonly SizeChartSummary[]>([]);
   const [values, setValues] = useState<Record<string, Entry>>({});
   const [checked, setChecked] = useState(false);
   const [result, setResult] = useState<DraftPatternResult | null>(null);
@@ -142,6 +144,7 @@ export function DescribeScreen({
 
   useEffect(() => {
     workflow.garmentDrafts().then(setDrafts, setError);
+    workflow.sizeCharts().then(setCharts, () => {});
   }, [workflow]);
 
   // The customer's saved measurements (made-to-measure): load once per project.
@@ -286,6 +289,27 @@ export function DescribeScreen({
     }
     setValues(next);
     setChecked(false);
+  }
+
+  // Grading: fill this garment's measurements for a standard size from a chart.
+  async function fillFromSize(chartName: string, size: string) {
+    if (!draft || !chartName) return;
+    try {
+      const graded = await workflow.gradedSizes(draft.draft_id, chartName);
+      const row = graded.sizes.find((s) => s.size === size);
+      if (!row) return;
+      const next = { ...values };
+      for (const m of draft.measurements) {
+        const mm = row.measurements_mm[m.code];
+        if (mm !== undefined) {
+          next[m.code] = { text: toCm(mm), origin: "manual", evidence: `size ${size}` };
+        }
+      }
+      setValues(next);
+      setChecked(false);
+    } catch (e) {
+      setError(e);
+    }
   }
 
   async function saveMeasurements() {
@@ -546,6 +570,32 @@ export function DescribeScreen({
               })}
             </tbody>
           </table>
+          {charts.length > 0 && (
+            <label className="size-pick">
+              Standard size:{" "}
+              <select
+                aria-label="Standard size"
+                defaultValue=""
+                onChange={(ev) => {
+                  const [chartName, size] = ev.target.value.split("\u0000");
+                  if (chartName && size) void fillFromSize(chartName, size);
+                  ev.target.selectedIndex = 0;
+                }}
+              >
+                <option value="">Fill measurements for a size…</option>
+                {charts.map((ch) => (
+                  <optgroup key={ch.name} label={ch.display_name}>
+                    {ch.sizes.map((s) => (
+                      <option key={`${ch.name}:${s}`} value={`${ch.name}\u0000${s}`}>
+                        {s}
+                        {s === ch.base_size ? " (base)" : ""}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="actions">
             {savedForDraft.length > 0 && (
               <button type="button" className="ghost" onClick={fillFromProfile}>

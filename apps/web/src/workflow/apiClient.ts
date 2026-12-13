@@ -12,10 +12,12 @@ import {
   type GarmentDraft,
   type GarmentIntake,
   type ImageUpload,
+  type GradedSizes,
   type IntakeResult,
   type MeasurementProfile,
   type PatternEditReply,
   type PatternSuggestion,
+  type SizeChartSummary,
   type PlanResult,
   type Registries,
   type Revision,
@@ -80,6 +82,9 @@ export function apiWorkflow(baseUrl: string, identity: ApiIdentity, f: Fetch = f
         return [];
       }
     },
+    sizeCharts: async () => (await orNull(call<readonly SizeChartSummary[]>("GET", "/v1/size-charts"))) ?? [],
+    gradedSizes: (draftId, chart) =>
+      call<GradedSizes>("GET", `/v1/garment-drafts/${encodeURIComponent(draftId)}/sizes/${encodeURIComponent(chart)}`),
     measurementProfile: async (id) => {
       const empty: MeasurementProfile = { measurements_mm: {}, updated_at: null };
       return (await orNull(call<MeasurementProfile>("GET", `${p(id)}/measurements`))) ?? empty;

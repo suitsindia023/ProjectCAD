@@ -37,6 +37,7 @@ from pattern_ai.pattern_edit import MAX_TEXT_CHARS as MAX_EDIT_TEXT_CHARS
 from pattern_ai.pattern_edit import propose_pattern_edits
 from pattern_ai.pattern_index import PatternIndex
 from pattern_ai.providers import MockProvider
+from pattern_ai.sizing import SizeChart, grade_all
 from pydantic import BaseModel, Field
 
 from .errors import ApiError
@@ -196,6 +197,65 @@ class SuggestResponse(BaseModel):
 def build_pattern_index(catalogue: list[GarmentDraft]) -> PatternIndex:
     """Build the semantic picker's index once from the loaded catalogue."""
     return PatternIndex.build(catalogue)
+
+
+class SizeChartOut(BaseModel):
+    name: str
+    display_name: str
+    sizes: list[str]
+    base_size: str
+    status: str
+    note: str
+
+
+class GradedSizeOut(BaseModel):
+    size: str
+    measurements_mm: dict[str, float]
+    graded_codes: list[str]
+    ungraded_codes: list[str]
+
+
+class GradedSizesOut(BaseModel):
+    draft_id: str
+    chart: SizeChartOut
+    base_size: str
+    sizes: list[GradedSizeOut]
+
+
+def size_charts_out(charts: dict[str, SizeChart]) -> list[SizeChartOut]:
+    return [
+        SizeChartOut(
+            name=c.name,
+            display_name=c.display_name,
+            sizes=list(c.sizes),
+            base_size=c.base_size,
+            status=c.status,
+            note=c.note,
+        )
+        for c in charts.values()
+    ]
+
+
+def graded_sizes_out(draft: GarmentDraft, chart: SizeChart) -> GradedSizesOut:
+    """Grade one garment across a chart's sizes, from its book-example measurements."""
+    base = {k: float(v) for k, v in draft.example.get("measurements_mm", {}).items()}
+    if not base:
+        raise ApiError(422, "no_base", "This garment has no example measurements to grade from.")
+    graded = grade_all(base, chart)
+    return GradedSizesOut(
+        draft_id=draft.draft_id,
+        chart=size_charts_out({chart.name: chart})[0],
+        base_size=chart.base_size,
+        sizes=[
+            GradedSizeOut(
+                size=g.size,
+                measurements_mm=dict(g.measurements_mm),
+                graded_codes=list(g.graded_codes),
+                ungraded_codes=list(g.ungraded_codes),
+            )
+            for g in graded
+        ],
+    )
 
 
 def run_suggest(index: PatternIndex, body: SuggestRequest) -> SuggestResponse:
