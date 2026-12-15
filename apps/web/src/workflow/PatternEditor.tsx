@@ -13,6 +13,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { DisplayList, DisplayPiece, DisplaySegment } from "../cad/displayList.ts";
 import { distanceMm, mmToCm, segmentLengthMm } from "../cad/measure.ts";
+import { collectDarts, matchNotches } from "../cad/darts.ts";
 import { Notice } from "./Notice.tsx";
 import type {
   DraftPatternRequest,
@@ -126,6 +127,8 @@ export function PatternEditor({
   const [measuredSeg, setMeasuredSeg] = useState<{ id: string; length: number } | null>(null);
   // Seam allowance: show/hide the cutting line and label each seam's allowance width.
   const [showAllowance, setShowAllowance] = useState(true);
+  // Darts & notches: show dart apex/mouth with width×length, and match notches.
+  const [showDarts, setShowDarts] = useState(true);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const rootRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -161,6 +164,12 @@ export function PatternEditor({
   }
   const measureDist =
     measurePts.length === 2 ? distanceMm(measurePts[0]!.xy, measurePts[1]!.xy) : null;
+  const darting = useMemo(
+    () => (display?.pieces ?? []).map((p) => ({ darts: collectDarts(p), notches: matchNotches(p) })),
+    [display],
+  );
+  const allDarts = darting.flatMap((d) => d.darts);
+  const allNotches = darting.flatMap((d) => d.notches);
 
   /** Re-draft with new values/edits; the change is kept only if the kernel accepts it. */
   async function commit(values: Values, edits: readonly PointEdit[]): Promise<boolean> {
@@ -262,6 +271,14 @@ export function PatternEditor({
             onClick={() => setShowAllowance((s) => !s)}
           >
             {showAllowance ? "Seam allowance: on" : "Seam allowance: off"}
+          </button>
+          <button
+            type="button"
+            className="ghost"
+            aria-pressed={showDarts}
+            onClick={() => setShowDarts((s) => !s)}
+          >
+            {showDarts ? "Darts & notches: on" : "Darts & notches: off"}
           </button>
           <button type="button" onClick={undo} disabled={history.length === 0 || busy}>
             Undo
@@ -379,9 +396,40 @@ export function PatternEditor({
                         );
                       })}
                   <path className="pe-grain" d={path(piece.grain, dx)} />
-                  {piece.features.map((f) => (
-                    <circle key={f.feature_id} className="pe-notch" cx={f.at[0] + dx} cy={-f.at[1]} r={3} />
-                  ))}
+                  {showDarts &&
+                    collectDarts(piece).map((d, i) =>
+                      d.a && d.b ? (
+                        <g key={`dart-${d.id}`} className="pe-dart">
+                          {/* The dart's two legs to the apex, and the mouth across the seam. */}
+                          <path
+                            d={`M${d.a[0] + dx} ${-d.a[1]} L${d.apex[0] + dx} ${-d.apex[1]} L${d.b[0] + dx} ${-d.b[1]}`}
+                          />
+                          <path className="mouth" d={`M${d.a[0] + dx} ${-d.a[1]} L${d.b[0] + dx} ${-d.b[1]}`} />
+                          <text
+                            x={d.apex[0] + dx + 6}
+                            y={-d.apex[1]}
+                            fontSize={16 / Math.sqrt(zoom)}
+                            aria-label={`Dart D${i + 1}: ${mmToCm(d.widthMm ?? 0)} by ${mmToCm(d.depthMm ?? 0)} cm`}
+                          >
+                            D{i + 1}
+                          </text>
+                        </g>
+                      ) : null,
+                    )}
+                  {showDarts &&
+                    piece.features
+                      .filter((f) => f.kind === "notch")
+                      .map((f) => (
+                        <rect
+                          key={f.feature_id}
+                          className="pe-notch-mark"
+                          x={f.at[0] + dx - 2.5}
+                          y={-f.at[1] - 2.5}
+                          width={5}
+                          height={5}
+                          aria-label={`Notch ${f.semantic_code}`}
+                        />
+                      ))}
                   <text className="pe-name" x={piece.bounds[0] + dx} y={-piece.bounds[1] + 20}>
                     {piece.name}
                   </text>
@@ -455,6 +503,36 @@ export function PatternEditor({
         </div>
 
         <aside className="pe-side">
+          {(allDarts.length > 0 || allNotches.length > 0) && (
+            <section aria-label="Darts and notches">
+              <h4>Darts &amp; notches</h4>
+              {allDarts.length > 0 ? (
+                <table className="values">
+                  <thead>
+                    <tr>
+                      <th>Dart</th>
+                      <th>Width</th>
+                      <th>Length</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {allDarts.map((d, i) => (
+                      <tr key={d.id}>
+                        <td>D{i + 1}</td>
+                        <td>{d.widthMm != null ? `${mmToCm(d.widthMm)} cm` : "—"}</td>
+                        <td>{d.depthMm != null ? `${mmToCm(d.depthMm)} cm` : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p className="muted">No darts.</p>
+              )}
+              <p className="muted">
+                {allNotches.length} match {allNotches.length === 1 ? "notch" : "notches"}.
+              </p>
+            </section>
+          )}
           <section aria-label="Selected point">
             <h4>Point</h4>
             {selected ? (

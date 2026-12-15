@@ -333,3 +333,9 @@ th { font-weight: 500; color: var(--gold); border-bottom: 1px solid var(--gold-d
 
 /* Seam-allowance labels in the editor (SPIKE-028). */
 .pe-sa-label { fill: #6b6b6b; font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 3; }
+
+/* Darts & notches in the editor (SPIKE-029). */
+.pe-dart path { fill: none; stroke: #b4531f; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.pe-dart path.mouth { stroke-dasharray: 4 3; }
+.pe-dart text { fill: #b4531f; font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 3; }
+.pe-notch-mark { fill: #1d1d1f; stroke: var(--paper); stroke-width: 1; vector-effect: non-scaling-stroke; }

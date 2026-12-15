@@ -100,6 +100,40 @@ describe("PatternEditor", () => {
     expect(screen.queryByLabelText("Seam allowance 7.0 cm")).toBeNull();
   });
 
+  it("shows darts with width and length, and match notches", async () => {
+    const base = display as unknown as DisplayList;
+    const withDart = {
+      ...base,
+      pieces: base.pieces.map((p, i) =>
+        i === 0
+          ? {
+              ...p,
+              features: [
+                { feature_id: "f1", kind: "dart", semantic_code: "dart_1", at: [0, 100] },
+                { feature_id: "f2", kind: "notch", semantic_code: "dart_1_a", at: [-20, 0] },
+                { feature_id: "f3", kind: "notch", semantic_code: "dart_1_b", at: [20, 0] },
+                { feature_id: "f4", kind: "notch", semantic_code: "side_opening", at: [200, -50] },
+              ],
+            }
+          : { ...p, features: [] },
+      ),
+    };
+    const wf = fakeWorkflow({ draftPattern: vi.fn(async () => result(470)) });
+    const res = { ...result(463), display: withDart as unknown as DisplayList };
+    render(<PatternEditor projectId="p1" workflow={wf} draft={skirt} request={REQUEST} initial={res} />);
+    // Panel lists the dart's mouth (4.0 cm) and length (10.0 cm) and the match notch count.
+    const panel = screen.getByLabelText("Darts and notches");
+    expect(panel.textContent).toMatch(/4\.0 cm/);
+    expect(panel.textContent).toMatch(/10\.0 cm/);
+    expect(panel.textContent).toMatch(/1 match notch/);
+    // On the canvas the dart and the match notch are drawn and labelled.
+    expect(screen.getByLabelText("Dart D1: 4.0 by 10.0 cm")).toBeTruthy();
+    expect(screen.getByLabelText("Notch side_opening")).toBeTruthy();
+    // Toggling off hides the dart/notch marks (panel stays as a summary).
+    await userEvent.click(screen.getByRole("button", { name: "Darts & notches: on" }));
+    expect(screen.queryByLabelText("Dart D1: 4.0 by 10.0 cm")).toBeNull();
+  });
+
   it("keeps the previous pattern when the kernel refuses an edit", async () => {
     const wf = fakeWorkflow({ draftPattern: vi.fn(async () => Promise.reject(new Error("outline crosses itself"))) });
     render(<PatternEditor projectId="p1" workflow={wf} draft={skirt} request={REQUEST} initial={result(463)} />);
