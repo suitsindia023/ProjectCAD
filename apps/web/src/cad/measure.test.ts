@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { DisplayPiece, DisplaySegment } from "./displayList.ts";
-import { anchorAt, distanceMm, mmToCm, polylineLengthMm, segmentLengthMm } from "./measure.ts";
+import { anchorAt, distanceMm, mmToCm, polylineLengthMm, seamMatch, segmentLengthMm } from "./measure.ts";
 
 describe("measure", () => {
   it("straight distance is Euclidean", () => {
@@ -43,5 +43,14 @@ describe("measure", () => {
     expect(mmToCm(324)).toBe("32.4");
     expect(mmToCm(5)).toBe("0.5");
     expect(mmToCm(0)).toBe("0.0");
+  });
+
+  it("walks two seams: equal within tolerance match, otherwise report the gap", () => {
+    expect(seamMatch(320, 320)).toEqual({ diffMm: 0, matches: true });
+    expect(seamMatch(321, 320)).toEqual({ diffMm: 1, matches: true }); // within 1 mm
+    const off = seamMatch(324, 320);
+    expect(off.matches).toBe(false);
+    expect(off.diffMm).toBe(4);
+    expect(seamMatch(318, 320).diffMm).toBe(-2); // a shorter than b
   });
 });

@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { DisplayList, DisplayPiece, DisplaySegment } from "../cad/displayList.ts";
-import { distanceMm, mmToCm, segmentLengthMm } from "../cad/measure.ts";
+import { distanceMm, mmToCm, seamMatch, segmentLengthMm } from "../cad/measure.ts";
 import { collectDarts, matchNotches } from "../cad/darts.ts";
 import { Notice } from "./Notice.tsx";
 import type {
@@ -124,7 +124,8 @@ export function PatternEditor({
   // Measure tool: pick two points for a straight distance, or a seam for its length.
   const [measuring, setMeasuring] = useState(false);
   const [measurePts, setMeasurePts] = useState<readonly { code: string; xy: [number, number] }[]>([]);
-  const [measuredSeg, setMeasuredSeg] = useState<{ id: string; length: number } | null>(null);
+  // One seam shows its length; two seams are "walked" to check they sew together.
+  const [measuredSegs, setMeasuredSegs] = useState<readonly { id: string; length: number }[]>([]);
   // Seam allowance: show/hide the cutting line and label each seam's allowance width.
   const [showAllowance, setShowAllowance] = useState(true);
   // Darts & notches: show dart apex/mouth with width×length, and match notches.
@@ -149,21 +150,27 @@ export function PatternEditor({
     setMeasuring((on) => {
       if (on) {
         setMeasurePts([]);
-        setMeasuredSeg(null);
+        setMeasuredSegs([]);
       }
       return !on;
     });
   }
   function pickMeasureAnchor(code: string, xy: [number, number]) {
-    setMeasuredSeg(null);
+    setMeasuredSegs([]);
     setMeasurePts((prev) => (prev.length >= 2 ? [{ code, xy }] : [...prev, { code, xy }]));
   }
   function pickMeasureSeg(seg: DisplaySegment) {
     setMeasurePts([]);
-    setMeasuredSeg({ id: seg.segment_id, length: segmentLengthMm(seg) });
+    const next = { id: seg.segment_id, length: segmentLengthMm(seg) };
+    // Collect up to two seams to walk them; a third starts over.
+    setMeasuredSegs((prev) =>
+      prev.length >= 2 ? [next] : prev.some((s) => s.id === next.id) ? prev : [...prev, next],
+    );
   }
   const measureDist =
     measurePts.length === 2 ? distanceMm(measurePts[0]!.xy, measurePts[1]!.xy) : null;
+  const seamWalk =
+    measuredSegs.length === 2 ? seamMatch(measuredSegs[0]!.length, measuredSegs[1]!.length) : null;
   const darting = useMemo(
     () => (display?.pieces ?? []).map((p) => ({ darts: collectDarts(p), notches: matchNotches(p) })),
     [display],
@@ -309,14 +316,28 @@ export function PatternEditor({
               Distance: <strong>{mmToCm(measureDist)} cm</strong> ({Math.round(measureDist)} mm) — between{" "}
               {nameOf(measurePts[0]!.code)} and {nameOf(measurePts[1]!.code)}.
             </>
-          ) : measuredSeg ? (
+          ) : seamWalk ? (
             <>
-              Seam length: <strong>{mmToCm(measuredSeg.length)} cm</strong> ({Math.round(measuredSeg.length)} mm).
+              Seams: <strong>{mmToCm(measuredSegs[0]!.length)}</strong> and{" "}
+              <strong>{mmToCm(measuredSegs[1]!.length)} cm</strong> —{" "}
+              {seamWalk.matches ? (
+                <strong className="ok">they match.</strong>
+              ) : (
+                <strong className="warn">
+                  off by {mmToCm(Math.abs(seamWalk.diffMm))} cm ({Math.abs(Math.round(seamWalk.diffMm))} mm); true one
+                  seam.
+                </strong>
+              )}
+            </>
+          ) : measuredSegs.length === 1 ? (
+            <>
+              Seam length: <strong>{mmToCm(measuredSegs[0]!.length)} cm</strong> ({Math.round(measuredSegs[0]!.length)}{" "}
+              mm). Click another seam to check they sew together.
             </>
           ) : measurePts.length === 1 ? (
             <>Click a second point for the distance, or a seam for its length.</>
           ) : (
-            <>Click two points for a straight distance, or a seam line for its length.</>
+            <>Click two points for a distance, or a seam for its length (then a second seam to walk them).</>
           )}
         </p>
       )}
@@ -365,7 +386,7 @@ export function PatternEditor({
                       key={s.segment_id}
                       className={`pe-seg ${s.role}${piece.cut_line && s.on_perimeter ? " sew" : ""}${
                         measuring ? " measurable" : ""
-                      }${measuredSeg?.id === s.segment_id ? " measured" : ""}`}
+                      }${measuredSegs.some((m) => m.id === s.segment_id) ? " measured" : ""}`}
                       d={path(s.points, dx)}
                       {...(measuring
                         ? {

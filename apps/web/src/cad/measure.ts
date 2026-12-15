@@ -44,3 +44,13 @@ export function anchorAt(pieces: readonly DisplayPiece[], code: string): Pt | nu
 export function mmToCm(mm: number): string {
   return (Math.round(mm) / 10).toFixed(1);
 }
+
+/**
+ * Compare two seams that are meant to sew together ("walking" a seam).
+ * They match when their lengths are within `tolMm`; otherwise the pattern maker
+ * must true one of them. `diffMm` is a − b.
+ */
+export function seamMatch(aMm: number, bMm: number, tolMm = 1): { diffMm: number; matches: boolean } {
+  const diffMm = aMm - bMm;
+  return { diffMm, matches: Math.abs(diffMm) <= tolMm };
+}

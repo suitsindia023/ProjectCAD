@@ -63,8 +63,12 @@ describe("PatternEditor", () => {
     await userEvent.click(screen.getByRole("button", { name: "Point Side waist" }));
     expect(screen.getByLabelText("Measurement").textContent).toMatch(/Distance:\s*[\d.]+ cm.*Side hem.*Side waist/);
     // Clicking a seam switches to its length (and no draft/redraw happens).
-    await userEvent.click(screen.getAllByRole("button", { name: /^Seam [0-9a-f]{8}/ })[0]!);
+    const seams = screen.getAllByRole("button", { name: /^Seam [0-9a-f]{8}/ });
+    await userEvent.click(seams[0]!);
     expect(screen.getByLabelText("Measurement").textContent).toMatch(/Seam length:\s*[\d.]+ cm/);
+    // Walking a second seam compares the two and gives a match / off-by verdict.
+    await userEvent.click(seams[1]!);
+    expect(screen.getByLabelText("Measurement").textContent).toMatch(/Seams:.*cm.*(match|off by)/);
     expect(wf.draftPattern).not.toHaveBeenCalled(); // measuring never re-drafts
     // Turning the tool off clears the readout.
     await userEvent.click(screen.getByRole("button", { name: "Measuring…" }));

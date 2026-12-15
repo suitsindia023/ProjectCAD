@@ -339,3 +339,7 @@ th { font-weight: 500; color: var(--gold); border-bottom: 1px solid var(--gold-d
 .pe-dart path.mouth { stroke-dasharray: 4 3; }
 .pe-dart text { fill: #b4531f; font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 3; }
 .pe-notch-mark { fill: #1d1d1f; stroke: var(--paper); stroke-width: 1; vector-effect: non-scaling-stroke; }
+
+/* Seam-walk verdict (SPIKE-030). */
+.pe-measure strong.ok { color: #86efac; }
+.pe-measure strong.warn { color: #ff8a7a; }
