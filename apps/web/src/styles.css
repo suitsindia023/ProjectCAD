@@ -343,3 +343,7 @@ th { font-weight: 500; color: var(--gold); border-bottom: 1px solid var(--gold-d
 /* Seam-walk verdict (SPIKE-030). */
 .pe-measure strong.ok { color: #86efac; }
 .pe-measure strong.warn { color: #ff8a7a; }
+
+/* Seam-allowance edit control (SPIKE-030). */
+.pe-sa-edit { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pe-sa-edit input { width: 72px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--gold-deep); background: var(--bg); color: var(--paper); }

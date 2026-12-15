@@ -14,6 +14,7 @@ import binascii
 import hashlib
 import json
 import pathlib
+import re
 import subprocess
 import tempfile
 import uuid
@@ -38,7 +39,7 @@ from pattern_ai.pattern_edit import propose_pattern_edits
 from pattern_ai.pattern_index import PatternIndex
 from pattern_ai.providers import MockProvider
 from pattern_ai.sizing import SizeChart, grade_all
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from .errors import ApiError
 
@@ -396,6 +397,21 @@ class DraftPatternRequest(BaseModel):
     params_mm: dict[str, float] = Field(default_factory=dict)
     # Recorded manual adjustments, replayed by the kernel in draft order.
     point_edits: list[PointEditIn] = Field(default_factory=list, max_length=MAX_POINT_EDITS)
+    # Overrides of named length constants (e.g. a seam allowance), in mm. The
+    # kernel ignores an override that names no length constant, so it is safe.
+    scalar_overrides: dict[str, float] = Field(default_factory=dict)
+
+    @field_validator("scalar_overrides")
+    @classmethod
+    def _check_overrides(cls, v: dict[str, float]) -> dict[str, float]:
+        if len(v) > 100:
+            raise ValueError("too many overrides")
+        for name, mm in v.items():
+            if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", name):
+                raise ValueError(f"invalid constant name {name!r}")
+            if not (0.0 <= mm <= 100_000):
+                raise ValueError(f"override {name} out of range")
+        return v
     # The person confirms every value before the kernel drafts (no AI value is used unconfirmed).
     confirmed: Literal[True]
 
@@ -494,6 +510,7 @@ def run_draft(
                     "measurements_mm": body.measurements_mm,
                     "params_mm": body.params_mm,
                     **({"point_edits": [e.model_dump() for e in body.point_edits]} if body.point_edits else {}),
+                    **({"scalar_overrides": body.scalar_overrides} if body.scalar_overrides else {}),
                 }
             ),
             encoding="utf-8",

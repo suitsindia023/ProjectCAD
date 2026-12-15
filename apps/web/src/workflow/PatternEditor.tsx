@@ -34,6 +34,7 @@ type Values = Readonly<Record<string, number>>;
 interface Snapshot {
   readonly values: Values;
   readonly edits: readonly PointEdit[];
+  readonly overrides: Readonly<Record<string, number>>;
   readonly result: DraftPatternResult;
 }
 interface ChatLine {
@@ -109,6 +110,7 @@ export function PatternEditor({
   const [current, setCurrent] = useState<Snapshot>({
     values: { ...request.measurements_mm, ...request.params_mm },
     edits: request.point_edits ?? [],
+    overrides: request.scalar_overrides ?? {},
     result: initial,
   });
   const [history, setHistory] = useState<readonly Snapshot[]>([]);
@@ -177,9 +179,23 @@ export function PatternEditor({
   );
   const allDarts = darting.flatMap((d) => d.darts);
   const allNotches = darting.flatMap((d) => d.notches);
+  // The standard seam allowance (the smallest positive one; the hem is wider).
+  const standardSaMm = useMemo(() => {
+    const widths = (display?.pieces ?? [])
+      .flatMap((p) => p.segments)
+      .map((s) => s.seam_allowance_mm)
+      .filter((w): w is number => w != null && w > 0);
+    return widths.length > 0 ? Math.min(...widths) : null;
+  }, [display]);
+  const overriddenSa = current.overrides["seam_allowance"];
+  const [saText, setSaText] = useState("");
 
   /** Re-draft with new values/edits; the change is kept only if the kernel accepts it. */
-  async function commit(values: Values, edits: readonly PointEdit[]): Promise<boolean> {
+  async function commit(
+    values: Values,
+    edits: readonly PointEdit[],
+    overrides: Readonly<Record<string, number>> = current.overrides,
+  ): Promise<boolean> {
     setBusy(true);
     setError(null);
     try {
@@ -189,10 +205,11 @@ export function PatternEditor({
         measurements_mm: pick(draft.measurements),
         params_mm: pick(draft.parameters),
         point_edits: edits,
+        ...(Object.keys(overrides).length > 0 ? { scalar_overrides: overrides } : {}),
         confirmed: true,
       });
       setHistory((h) => [...h, current].slice(-100));
-      setCurrent({ values, edits, result });
+      setCurrent({ values, edits, overrides, result });
       return true;
     } catch (e) {
       setError(e);
@@ -294,7 +311,7 @@ export function PatternEditor({
             type="button"
             className="ghost"
             disabled={busy || (editRows.length === 0 && history.length === 0)}
-            onClick={() => void commit({ ...request.measurements_mm, ...request.params_mm }, [])}
+            onClick={() => void commit({ ...request.measurements_mm, ...request.params_mm }, [], {})}
           >
             Reset to the draft
           </button>
@@ -524,6 +541,54 @@ export function PatternEditor({
         </div>
 
         <aside className="pe-side">
+          {standardSaMm != null && (
+            <section aria-label="Seam allowance">
+              <h4>Seam allowance</h4>
+              <p className="muted">
+                Standard seams: <strong>{mmToCm(overriddenSa ?? standardSaMm)} cm</strong>
+                {overriddenSa != null ? " (changed)" : ""}. The hem and belt keep their own.
+              </p>
+              <div className="pe-sa-edit">
+                <label>
+                  Set to (cm){" "}
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    value={saText}
+                    disabled={busy}
+                    onChange={(e) => setSaText(e.target.value)}
+                    aria-label="Seam allowance (cm)"
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={busy || !(Number(saText) >= 0)}
+                  onClick={() =>
+                    void commit(current.values, current.edits, {
+                      ...current.overrides,
+                      seam_allowance: Math.round(Number(saText) * 10),
+                    }).then((ok) => ok && setSaText(""))
+                  }
+                >
+                  Apply
+                </button>
+                {overriddenSa != null && (
+                  <button
+                    type="button"
+                    className="ghost"
+                    disabled={busy}
+                    onClick={() => {
+                      const { seam_allowance: _drop, ...rest } = current.overrides;
+                      void commit(current.values, current.edits, rest);
+                    }}
+                  >
+                    Reset to the draft
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
           {(allDarts.length > 0 || allNotches.length > 0) && (
             <section aria-label="Darts and notches">
               <h4>Darts &amp; notches</h4>

@@ -28,6 +28,13 @@ pub struct DraftInputs {
     /// changing one step of the draft. Applied in draft order; never defaults.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub point_edits: Vec<PointEdit>,
+    /// Overrides of named length constants (`let` bindings), in mm. Lets the
+    /// editor change a drafted constant — a seam allowance, a dart width, an
+    /// ease — and re-draft, the same recorded-and-replayed way as a point move.
+    /// An override of an unknown or non-length constant is ignored, so it is
+    /// safe to send the same override to any draft.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub scalar_overrides: BTreeMap<String, f64>,
 }
 
 /// Largest number of recorded point edits per evaluation.
@@ -390,7 +397,20 @@ pub fn evaluate(
             }
             Stmt::Let(name, e) => {
                 taken(line, name, &env)?;
-                let v = expr(&env, line, e)?;
+                let mut v = expr(&env, line, e)?;
+                // Editor override: replace a length constant's value with the
+                // given mm. Only length constants can be overridden; others keep
+                // their drafted value so an override meant for another draft is a no-op.
+                if let Some(ov) = inputs.scalar_overrides.get(name) {
+                    if v.dim == 1 {
+                        if !(ov.is_finite() && *ov >= 0.0 && *ov <= tol.max_abs_coordinate_mm) {
+                            return Err(DraftError::Input(format!(
+                                "the override of '{name}' must be a non-negative length within the budget"
+                            )));
+                        }
+                        v = Val { v: *ov, dim: 1 };
+                    }
+                }
                 env.scalars.insert(name.clone(), v);
             }
             Stmt::Point(name, c) => {

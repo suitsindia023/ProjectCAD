@@ -24,6 +24,13 @@ Most "AI fashion" tools generate images. Pattern CAD generates **geometry you ca
 - **Beginners** can describe a garment and get a pattern made to their exact size, without knowing how to draft.
 - **Professional pattern makers** get a drafting assistant. It produces the first draft and handles the repetitive work, and they check and refine the result.
 
+### What you can do
+
+- **Find the nearest pattern from plain words.** A semantic picker (retrieval/RAG over the library) ranks the garments closest in meaning to your request — "a loose A-line dress for a little girl" finds the A-line frock — so you start from the closest existing block.
+- **Make it to measure.** Save a customer's measurements once and reuse them across any pattern, or fill a pattern from a standard size.
+- **Grade across sizes.** Produce one garment in a whole range of sizes at once, each a real pattern, not a stretched drawing.
+- **Edit and check like a pattern maker.** In the browser editor: move points, measure distances and seam lengths, walk two seams to check they sew together, read each seam's allowance and change it, and see darts and notches with their sizes.
+
 ---
 
 ## How it works
@@ -38,10 +45,10 @@ flowchart LR
 ```
 
 1. **Describe:** write what you want, and optionally add a reference photo for style cues.
-2. **Interpret:** the AI assistant chooses the right garment draft from the catalogue, picks out values stated in your text, and asks for anything missing.
-3. **Confirm:** you check, edit and confirm every measurement. Nothing is guessed or filled in silently.
-4. **Draft:** a deterministic drafting engine written in Rust builds the pattern geometry.
-5. **Review:** a pattern maker reviews and approves the result through the revision workflow.
+2. **Pick the nearest pattern:** the assistant ranks the library by meaning and shows the closest garments to choose from (or composes a new design from blocks), and reads any values stated in your text.
+3. **Set the size:** confirm each measurement, fill from a saved customer profile, or pick a standard size. Nothing is guessed or filled in silently.
+4. **Draft:** a deterministic drafting engine written in Rust builds the pattern geometry — for one size or the whole graded range.
+5. **Edit & review:** adjust and check the pattern in the browser editor (measure, walk seams, seam allowances, darts), and a pattern maker approves the result through the revision workflow.
 
 ### Design principles
 
@@ -58,10 +65,11 @@ flowchart LR
 | Area | Highlights |
 |---|---|
 | **Drafting engine (Rust)** | Domain model with mm units and tolerance profiles; curves, offsets and loop validation; the draft language and its runtime; a safe pattern-recipe language; deterministic generation pipeline |
-| **Made-to-measure** | Measurement registry, body profiles, style specs, block catalogue, points of measure, seam allowances and alteration rules |
-| **Editing** | Command engine with transactions, undo/redo and a journal; move-anchor editing; atomic save and crash recovery |
+| **AI assistant** | Semantic pattern picker (local TF-IDF retrieval/RAG over the garment library) that ranks the nearest garment to a free-text request; a design builder that combines blocks (neckline, collar, sleeve, skirt, closure) into new designs |
+| **Made-to-measure & grading** | Reusable per-customer measurement profiles; size charts that grade a garment across sizes; one-click "generate all sizes"; measurement registry, body profiles, style specs, block catalogue and alteration rules |
+| **Pattern editor** | Move points (recorded and re-drafted by the engine); measure distances and seam lengths; walk seams to check they match; show and change seam allowances; show darts and notches with mouth width and length; undo/redo, atomic save and crash recovery |
 | **File formats** | `.pattx` pattern package (writer and secure reader); DXF and neutral interchange export |
-| **Web app (React + TypeScript)** | Guided flow: describe → measurements → style → plan review → validation → pattern editor → approval. Also a CAD canvas, inspector and command palette |
+| **Web app (React + TypeScript)** | Guided flow: describe → nearest patterns → measurements/size → draft → pattern editor → approval. Also a CAD canvas, inspector and command palette |
 | **Desktop app (Tauri)** | Native shell running the same Rust kernel |
 | **API (Python + FastAPI)** | Garment draft catalogue, AI garment intake, pattern drafting endpoint, multi-tenant context and error contract |
 | **Data and security** | PostgreSQL with row-level security per tenant, JSON Schema contracts and OpenAPI spec |
@@ -129,9 +137,15 @@ docs/            Design docs, architecture decisions, governance
 - [x] Guided web workflow and CAD editor
 - [x] First end-to-end garment (trouser, synthetic data)
 - [x] DXF and `.pattx` export
+- [x] Garment library (60+ drafts), plus combining parts (necklines, collars, sleeves, skirts, closures) into new designs
+- [x] Semantic pattern picker (nearest-pattern retrieval from plain language)
+- [x] Made-to-measure (reusable customer measurements) and grading across sizes
+- [x] Editor tools: measure, walk seams, seam allowances (show & change), darts & notches
+- [ ] Verified size charts set by a pattern maker (shipped charts are sample data)
+- [ ] Editing darts and whole pieces (add / move / rotate) through the engine
+- [ ] Marker / lay planning and fabric-usage estimates
 - [ ] Connect a production AI provider (a deterministic mock is used for now)
 - [ ] Image analysis for style cues from reference photos
-- [ ] More garments, plus combining parts (necklines, collars, sleeves, skirts, closures) into new designs
 - [ ] Learning from pattern-maker corrections, building a growing set of expert-verified patterns
 
 ---

@@ -326,6 +326,8 @@ export interface DraftPatternRequest {
   readonly measurements_mm: Readonly<Record<string, number>>;
   readonly params_mm: Readonly<Record<string, number>>;
   readonly point_edits?: readonly PointEdit[];
+  /** Overrides of named length constants (e.g. { seam_allowance: 20 }) in mm. */
+  readonly scalar_overrides?: Readonly<Record<string, number>>;
   readonly confirmed: true;
 }
 export interface DraftReportPiece {
@@ -376,6 +378,7 @@ export interface WorkflowServices {
   /** `draftId`: the garment the person already chose; values are then read for it only. */
   garmentIntake(projectId: string, text: string, image?: ImageUpload, draftId?: string): Promise<GarmentIntake>;
   draftPattern(projectId: string, request: DraftPatternRequest): Promise<DraftPatternResult>;
+  // (DraftPatternRequest carries optional scalar_overrides; see its definition.)
   /** Chat instruction → proposed edits (nothing is applied). */
   patternEdit(
     projectId: string,

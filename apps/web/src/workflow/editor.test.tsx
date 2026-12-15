@@ -138,6 +138,26 @@ describe("PatternEditor", () => {
     expect(screen.queryByLabelText("Dart D1: 4.0 by 10.0 cm")).toBeNull();
   });
 
+  it("changing the seam allowance records a scalar override and re-drafts", async () => {
+    const base = display as unknown as DisplayList;
+    const withSA = {
+      ...base,
+      pieces: base.pieces.map((p, i) =>
+        i === 0 ? { ...p, segments: p.segments.map((s) => ({ ...s, on_perimeter: true, seam_allowance_mm: 10 })) } : p,
+      ),
+    };
+    const wf = fakeWorkflow({ draftPattern: vi.fn(async () => ({ ...result(470), display: withSA as unknown as DisplayList })) });
+    const res = { ...result(463), display: withSA as unknown as DisplayList };
+    render(<PatternEditor projectId="p1" workflow={wf} draft={skirt} request={REQUEST} initial={res} />);
+    await userEvent.type(screen.getByLabelText("Seam allowance (cm)"), "2");
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(wf.draftPattern).toHaveBeenCalled());
+    expect(wf.draftPattern).toHaveBeenLastCalledWith(
+      "p1",
+      expect.objectContaining({ scalar_overrides: { seam_allowance: 20 } }),
+    );
+  });
+
   it("keeps the previous pattern when the kernel refuses an edit", async () => {
     const wf = fakeWorkflow({ draftPattern: vi.fn(async () => Promise.reject(new Error("outline crosses itself"))) });
     render(<PatternEditor projectId="p1" workflow={wf} draft={skirt} request={REQUEST} initial={result(463)} />);

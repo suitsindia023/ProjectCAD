@@ -363,3 +363,36 @@ def test_generate_all_sizes_drafts_the_graded_set(ws: tuple[TestClient, dict[str
         ).status_code
         == 404
     )
+
+
+def test_scalar_override_changes_the_seam_allowance(ws: tuple[TestClient, dict[str, str], pathlib.Path]) -> None:
+    """Overriding the seam_allowance constant re-drafts with wider allowances."""
+    c, h, _ = ws
+    pid = c.post("/v1/projects", json={"name": "P", "garment_family": "skirt"}, headers=h).json()["project_id"]
+    base_inputs = json.loads(
+        (ROOT / "fixtures/drafts/zarapkar_four_gore_skirt/inputs_book_example.json").read_text()
+    )
+    body = {
+        "draft_id": "zarapkar_four_gore_skirt",
+        "measurements_mm": base_inputs["measurements_mm"],
+        "params_mm": base_inputs.get("params_mm", {}),
+        "confirmed": True,
+    }
+    r0 = c.post(f"/v1/projects/{pid}/patterns/draft", json=body, headers=h)
+    assert r0.status_code == 200, r0.text
+
+    def gore_allowances(resp: dict[str, object]) -> set[float]:
+        disp = resp["display"]
+        pieces = disp["pieces"]  # type: ignore[index]
+        gore = next(p for p in pieces if p["piece_code"] == "gore")
+        return {s["seam_allowance_mm"] for s in gore["segments"] if s.get("seam_allowance_mm") is not None}
+
+    before = gore_allowances(r0.json())
+    draft_url = f"/v1/projects/{pid}/patterns/draft"
+    r1 = c.post(draft_url, json={**body, "scalar_overrides": {"seam_allowance": 20.0}}, headers=h)
+    assert r1.status_code == 200, r1.text
+    after = gore_allowances(r1.json())
+    assert 10.0 in before and 20.0 in after and 10.0 not in after  # 1 cm seams became 2 cm
+    # A bad override value is rejected by validation.
+    bad = c.post(draft_url, json={**body, "scalar_overrides": {"seam_allowance": -1}}, headers=h)
+    assert bad.status_code == 422

@@ -15,6 +15,7 @@ fn inputs(m: &[(&str, f64)], p: &[(&str, f64)]) -> DraftInputs {
         measurements_mm: m.iter().map(|(k, v)| (k.to_string(), *v)).collect(),
         params_mm: p.iter().map(|(k, v)| (k.to_string(), *v)).collect(),
         point_edits: Vec::new(),
+        scalar_overrides: BTreeMap::new(),
     }
 }
 
@@ -526,6 +527,29 @@ fn point_edits_move_points_and_their_dependents() {
     assert_eq!(p["a"], (0.0, 0.0));
     // The edited draft still builds a valid piece.
     run(&src, &inp, &Identity::default()).unwrap();
+}
+
+/// SPIKE-030: an editor override replaces a length constant and re-drafts.
+#[test]
+fn scalar_overrides_replace_a_length_constant() {
+    let src = square("let off = 1cm\npoint e = a right off\n");
+    let mut inp = inputs(&[("w", 100.0)], &[]);
+    assert_eq!(points(&src, &inp)["e"], (10.0, 0.0)); // a.x + 1cm
+
+    inp.scalar_overrides.insert("off".into(), 25.0);
+    assert_eq!(points(&src, &inp)["e"], (25.0, 0.0)); // now 25 mm
+
+    // An override that names no length constant is ignored (safe across drafts).
+    inp.scalar_overrides = [("missing".to_string(), 5.0)].into_iter().collect();
+    assert_eq!(points(&src, &inp)["e"], (10.0, 0.0));
+}
+
+#[test]
+fn scalar_override_out_of_range_is_rejected() {
+    let src = square("let off = 1cm\npoint e = a right off\n");
+    let mut inp = inputs(&[("w", 100.0)], &[]);
+    inp.scalar_overrides.insert("off".into(), -5.0);
+    assert!(matches!(err(&src, &inp), DraftError::Input(m) if m.contains("off")));
 }
 
 #[test]
