@@ -320,3 +320,13 @@ th { font-weight: 500; color: var(--gold); border-bottom: 1px solid var(--gold-d
 .describe .graded-grid figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13px; }
 .describe .graded-grid figcaption .size { font-weight: 600; }
 .describe .graded-grid figure.failed { display: grid; place-items: center; min-height: 120px; }
+
+/* Measure tool (SPIKE-027). */
+.pe-measure { margin: 4px 0 10px; padding: 8px 12px; border-radius: 8px; background: #14120f; border: 1px solid var(--gold-deep); color: var(--paper); font-size: 14px; }
+.pe-measure strong { color: var(--gold-bright); }
+.pe-seg.measurable { cursor: pointer; }
+.pe-seg.measurable:hover { stroke: var(--gold); stroke-width: 2.4; }
+.pe-seg.measured { stroke: var(--gold-bright); stroke-width: 2.6; stroke-dasharray: none; }
+.pe-handle.measuring { fill: var(--gold-bright); stroke: var(--gold-deep); }
+.pe-measure-line line { stroke: var(--gold-bright); stroke-width: 1.6; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.pe-measure-line text { fill: var(--gold-bright); font-weight: 600; paint-order: stroke; stroke: #0a0908; stroke-width: 4; }

@@ -54,6 +54,23 @@ describe("PatternEditor", () => {
     expect(screen.getByText(/Side hem: 1 cm left$/)).toBeTruthy();
   });
 
+  it("measure tool reports a straight distance and a seam length", async () => {
+    const wf = fakeWorkflow({ draftPattern: vi.fn(async () => result(470)) });
+    render(<PatternEditor projectId="p1" workflow={wf} draft={skirt} request={REQUEST} initial={result(463)} />);
+    await userEvent.click(screen.getByRole("button", { name: "Measure" }));
+    // Pick two named points; the readout shows a straight distance (exact math is in measure.test.ts).
+    await userEvent.click(screen.getByRole("button", { name: "Point Side hem" }));
+    await userEvent.click(screen.getByRole("button", { name: "Point Side waist" }));
+    expect(screen.getByLabelText("Measurement").textContent).toMatch(/Distance:\s*[\d.]+ cm.*Side hem.*Side waist/);
+    // Clicking a seam switches to its length (and no draft/redraw happens).
+    await userEvent.click(screen.getAllByRole("button", { name: /^Seam / })[0]!);
+    expect(screen.getByLabelText("Measurement").textContent).toMatch(/Seam length:\s*[\d.]+ cm/);
+    expect(wf.draftPattern).not.toHaveBeenCalled(); // measuring never re-drafts
+    // Turning the tool off clears the readout.
+    await userEvent.click(screen.getByRole("button", { name: "Measuring…" }));
+    expect(screen.queryByLabelText("Measurement")).toBeNull();
+  });
+
   it("keeps the previous pattern when the kernel refuses an edit", async () => {
     const wf = fakeWorkflow({ draftPattern: vi.fn(async () => Promise.reject(new Error("outline crosses itself"))) });
     render(<PatternEditor projectId="p1" workflow={wf} draft={skirt} request={REQUEST} initial={result(463)} />);

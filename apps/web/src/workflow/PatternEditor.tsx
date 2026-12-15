@@ -11,7 +11,8 @@
  * for viewing and turns a drag into a (dx, dy) in the draft's axes.
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import type { DisplayList, DisplayPiece } from "../cad/displayList.ts";
+import type { DisplayList, DisplayPiece, DisplaySegment } from "../cad/displayList.ts";
+import { distanceMm, mmToCm, segmentLengthMm } from "../cad/measure.ts";
 import { Notice } from "./Notice.tsx";
 import type {
   DraftPatternRequest,
@@ -119,6 +120,10 @@ export function PatternEditor({
   const [chatText, setChatText] = useState("");
   const [zoom, setZoom] = useState(1);
   const [drag, setDrag] = useState<{ point: string; from: [number, number]; to: [number, number] } | null>(null);
+  // Measure tool: pick two points for a straight distance, or a seam for its length.
+  const [measuring, setMeasuring] = useState(false);
+  const [measurePts, setMeasurePts] = useState<readonly { code: string; xy: [number, number] }[]>([]);
+  const [measuredSeg, setMeasuredSeg] = useState<{ id: string; length: number } | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const rootRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -134,6 +139,26 @@ export function PatternEditor({
     [display, current.result],
   );
   const nameOf = (point: string) => labels.get(point)?.label ?? point;
+
+  function toggleMeasure() {
+    setMeasuring((on) => {
+      if (on) {
+        setMeasurePts([]);
+        setMeasuredSeg(null);
+      }
+      return !on;
+    });
+  }
+  function pickMeasureAnchor(code: string, xy: [number, number]) {
+    setMeasuredSeg(null);
+    setMeasurePts((prev) => (prev.length >= 2 ? [{ code, xy }] : [...prev, { code, xy }]));
+  }
+  function pickMeasureSeg(seg: DisplaySegment) {
+    setMeasurePts([]);
+    setMeasuredSeg({ id: seg.segment_id, length: segmentLengthMm(seg) });
+  }
+  const measureDist =
+    measurePts.length === 2 ? distanceMm(measurePts[0]!.xy, measurePts[1]!.xy) : null;
 
   /** Re-draft with new values/edits; the change is kept only if the kernel accepts it. */
   async function commit(values: Values, edits: readonly PointEdit[]): Promise<boolean> {
@@ -220,6 +245,14 @@ export function PatternEditor({
       <header className="pe-head">
         <h3>Edit pattern — {draft.display_name}</h3>
         <div className="actions">
+          <button
+            type="button"
+            className={measuring ? "" : "ghost"}
+            aria-pressed={measuring}
+            onClick={toggleMeasure}
+          >
+            {measuring ? "Measuring…" : "Measure"}
+          </button>
           <button type="button" onClick={undo} disabled={history.length === 0 || busy}>
             Undo
           </button>
@@ -242,6 +275,24 @@ export function PatternEditor({
         Drag a point, type an exact move, change a value or ask in the chat. Every change is recorded and the kernel
         re-drafts the whole pattern, so it stays valid and checkable. {initial.report.notice}
       </p>
+      {measuring && (
+        <p className="pe-measure" role="status" aria-label="Measurement">
+          {measureDist !== null ? (
+            <>
+              Distance: <strong>{mmToCm(measureDist)} cm</strong> ({Math.round(measureDist)} mm) — between{" "}
+              {nameOf(measurePts[0]!.code)} and {nameOf(measurePts[1]!.code)}.
+            </>
+          ) : measuredSeg ? (
+            <>
+              Seam length: <strong>{mmToCm(measuredSeg.length)} cm</strong> ({Math.round(measuredSeg.length)} mm).
+            </>
+          ) : measurePts.length === 1 ? (
+            <>Click a second point for the distance, or a seam for its length.</>
+          ) : (
+            <>Click two points for a straight distance, or a seam line for its length.</>
+          )}
+        </p>
+      )}
       {error !== null && <Notice error={error} />}
       <div className="pe-body">
         <div className="pe-canvas">
@@ -283,7 +334,20 @@ export function PatternEditor({
                 <g key={piece.piece_id} className={busy ? "pe-piece busy" : "pe-piece"}>
                   {piece.cut_line && <path className="pe-cut" d={path(piece.cut_line, dx, true)} />}
                   {piece.segments.map((s) => (
-                    <path key={s.segment_id} className={`pe-seg ${s.role}${piece.cut_line && s.on_perimeter ? " sew" : ""}`} d={path(s.points, dx)} />
+                    <path
+                      key={s.segment_id}
+                      className={`pe-seg ${s.role}${piece.cut_line && s.on_perimeter ? " sew" : ""}${
+                        measuring ? " measurable" : ""
+                      }${measuredSeg?.id === s.segment_id ? " measured" : ""}`}
+                      d={path(s.points, dx)}
+                      {...(measuring
+                        ? {
+                            role: "button",
+                            "aria-label": `Seam ${s.segment_id}`,
+                            onClick: () => pickMeasureSeg(s),
+                          }
+                        : {})}
+                    />
                   ))}
                   <path className="pe-grain" d={path(piece.grain, dx)} />
                   {piece.features.map((f) => (
@@ -303,16 +367,22 @@ export function PatternEditor({
                       return (
                         <g key={a.anchor_id}>
                           <circle
-                            className={`pe-handle${selected === code ? " selected" : ""}${lab ? " named" : ""}`}
+                            className={`pe-handle${selected === code ? " selected" : ""}${lab ? " named" : ""}${
+                              measuring && measurePts.some((m) => m.code === code) ? " measuring" : ""
+                            }`}
                             cx={x}
                             cy={y}
                             r={(selected === code ? 9 : 7) / Math.sqrt(zoom)}
                             role="button"
                             aria-label={`Point ${nameOf(code)}`}
                             tabIndex={0}
-                            onClick={() => setSelected(code)}
-                            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setSelected(code)}
+                            onClick={() => (measuring ? pickMeasureAnchor(code, [x, y]) : setSelected(code))}
+                            onKeyDown={(e) =>
+                              (e.key === "Enter" || e.key === " ") &&
+                              (measuring ? pickMeasureAnchor(code, [x, y]) : setSelected(code))
+                            }
                             onPointerDown={(ev) => {
+                              if (measuring) return; // measure picks on click; no drag
                               setSelected(code);
                               // Keep receiving the drag outside the drawing (released on pointer up).
                               (ev.currentTarget as Element).setPointerCapture?.(ev.pointerId);
@@ -332,6 +402,23 @@ export function PatternEditor({
                     })}
                 </g>
               ))}
+              {measurePts.length === 2 && (
+                <g className="pe-measure-line" aria-hidden="true">
+                  <line
+                    x1={measurePts[0]!.xy[0]}
+                    y1={measurePts[0]!.xy[1]}
+                    x2={measurePts[1]!.xy[0]}
+                    y2={measurePts[1]!.xy[1]}
+                  />
+                  <text
+                    x={(measurePts[0]!.xy[0] + measurePts[1]!.xy[0]) / 2}
+                    y={(measurePts[0]!.xy[1] + measurePts[1]!.xy[1]) / 2 - 8}
+                    fontSize={22 / Math.sqrt(zoom)}
+                  >
+                    {mmToCm(measureDist ?? 0)} cm
+                  </text>
+                </g>
+              )}
             </svg>
           ) : (
             <p className="muted">This result has no editable geometry (recorded demo output).</p>
