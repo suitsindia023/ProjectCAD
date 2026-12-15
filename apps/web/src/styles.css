@@ -310,3 +310,13 @@ th { font-weight: 500; color: var(--gold); border-bottom: 1px solid var(--gold-d
 /* Standard-size (grading) picker on the Describe screen (SPIKE-026). */
 .describe .size-pick { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 14px; }
 .describe .size-pick select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--gold-deep); background: var(--surface); color: var(--paper); }
+
+/* Generate-all-sizes graded set grid (SPIKE-026). */
+.describe .graded-set { margin-top: 20px; border-top: 1px solid var(--gold-deep); padding-top: 16px; }
+.describe .graded-set h3 { margin: 0 0 12px; font-size: 16px; color: var(--gold-bright); }
+.describe .graded-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.describe .graded-grid figure { margin: 0; padding: 10px; border: 1px solid var(--gold-deep); border-radius: 10px; background: var(--surface); }
+.describe .graded-grid img { width: 100%; height: 150px; object-fit: contain; background: var(--paper); border-radius: 6px; }
+.describe .graded-grid figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13px; }
+.describe .graded-grid figcaption .size { font-weight: 600; }
+.describe .graded-grid figure.failed { display: grid; place-items: center; min-height: 120px; }

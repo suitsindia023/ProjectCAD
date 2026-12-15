@@ -176,6 +176,28 @@ describe("DescribeScreen", () => {
     expect(screen.queryByLabelText("Nearest patterns")).toBeNull();
   });
 
+  it("generate all sizes: drafts the graded set and shows one preview per size", async () => {
+    const chart = { name: "kids", display_name: "Kids (sample)", sizes: ["6y", "8y"], base_size: "6y", status: "sample_unverified", note: "" };
+    const draftGraded = vi.fn(async (_pid: string, draftId: string) => ({
+      draft_id: draftId,
+      chart,
+      base_size: "6y",
+      items: [
+        { size: "6y", ok: true, result: { ...RESULT, svg: "<svg id='s6'/>" } },
+        { size: "8y", ok: true, result: { ...RESULT, svg: "<svg id='s8'/>" } },
+      ],
+    }));
+    const wf = fakeWorkflow({ sizeCharts: vi.fn(async () => [chart]), draftGraded });
+    render(<DescribeScreen projectId="p-all" workflow={wf} />);
+    await userEvent.selectOptions(await screen.findByLabelText("Garment draft"), skirt.draft_id);
+    await userEvent.click(await screen.findByRole("button", { name: /Generate all sizes/ }));
+    await waitFor(() => expect(draftGraded).toHaveBeenCalledWith("p-all", skirt.draft_id, "kids"));
+    expect(await screen.findByLabelText("Graded sizes")).toBeTruthy();
+    expect(screen.getByAltText("Pattern in size 6y")).toBeTruthy();
+    expect(screen.getByAltText("Pattern in size 8y")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download 8y" })).toBeTruthy();
+  });
+
   it("grading: fills a picked pattern's measurements for a standard size", async () => {
     const wf = fakeWorkflow({
       sizeCharts: vi.fn(async () => [

@@ -54,6 +54,7 @@ from .drafting import (
     GarmentDraftsOut,
     GarmentIntakeRequest,
     GarmentIntakeResponse,
+    GradedDraftResponse,
     GradedSizesOut,
     PatternEditRequest,
     PatternEditResponse,
@@ -66,6 +67,7 @@ from .drafting import (
     graded_sizes_out,
     mock_gateway,
     run_draft,
+    run_graded_draft,
     run_intake,
     run_pattern_edit,
     run_suggest,
@@ -174,6 +176,11 @@ class ProjectCreate(BaseModel):
 # any picked pattern to them (made-to-measure). Codes match the garment manifests.
 _CODE = r"^[a-z][a-z0-9_]{1,63}$"
 MAX_MEASUREMENT_MM = 5000.0
+
+
+class GradedDraftRequest(BaseModel):
+    draft_id: str = Field(pattern=r"^[a-z][a-z0-9_:;=.-]{1,127}$")
+    chart: str = Field(pattern=_CODE)
 
 
 class MeasurementProfileIn(BaseModel):
@@ -365,6 +372,14 @@ def create_app(cfg: WorkstationConfig) -> FastAPI:
             if d.draft_id == draft_id:
                 return graded_sizes_out(d, sc)
         raise ApiError(404, "not_found", "Garment draft not found.")
+
+    @api.post("/projects/{project_id}/patterns/draft-graded", response_model=GradedDraftResponse)
+    def draft_graded(project_id: uuid.UUID, body: GradedDraftRequest, t: Tenant) -> GradedDraftResponse:
+        store.get(project_id)
+        sc = size_charts.get(body.chart)
+        if sc is None:
+            raise ApiError(404, "not_found", "Size chart not found.")
+        return run_graded_draft(cfg.kernel_cli, cfg.kernel_timeout_s, catalogue, body.draft_id, sc)
 
     @api.post("/projects/{project_id}/assistant/garment-intake", response_model=GarmentIntakeResponse)
     def garment_intake(project_id: uuid.UUID, body: GarmentIntakeRequest, t: Tenant) -> GarmentIntakeResponse:

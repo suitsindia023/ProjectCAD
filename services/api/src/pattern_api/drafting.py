@@ -236,6 +236,52 @@ def size_charts_out(charts: dict[str, SizeChart]) -> list[SizeChartOut]:
     ]
 
 
+class GradedDraftItem(BaseModel):
+    size: str
+    ok: bool
+    error: str | None = None
+    result: DraftPatternResponse | None = None
+
+
+class GradedDraftResponse(BaseModel):
+    draft_id: str
+    chart: SizeChartOut
+    base_size: str
+    items: list[GradedDraftItem]
+
+
+def run_graded_draft(
+    kernel_cli: str, kernel_timeout_s: float, catalogue: list[GarmentDraft], draft_id: str, chart: SizeChart
+) -> GradedDraftResponse:
+    """Draft a garment at every size of a chart, from its book-example inputs.
+
+    Each size is a full, deterministic draft from the chart's measurements (sample
+    data, not an AI guess), so every item is a real, downloadable pattern. One
+    size failing does not stop the others; its error is reported in place.
+    """
+    g = find_draft(catalogue, draft_id)
+    base_m = {k: float(v) for k, v in g.example.get("measurements_mm", {}).items()}
+    base_p = {k: float(v) for k, v in g.example.get("params_mm", {}).items()}
+    if not base_m:
+        raise ApiError(422, "no_base", "This garment has no example measurements to grade from.")
+    items: list[GradedDraftItem] = []
+    for gs in grade_all(base_m, chart):
+        req = DraftPatternRequest(
+            draft_id=draft_id, measurements_mm=dict(gs.measurements_mm), params_mm=base_p, confirmed=True
+        )
+        try:
+            resp, _ = run_draft(kernel_cli, kernel_timeout_s, catalogue, req)
+            items.append(GradedDraftItem(size=gs.size, ok=True, result=resp))
+        except ApiError as e:
+            items.append(GradedDraftItem(size=gs.size, ok=False, error=e.message))
+    return GradedDraftResponse(
+        draft_id=draft_id,
+        chart=size_charts_out({chart.name: chart})[0],
+        base_size=chart.base_size,
+        items=items,
+    )
+
+
 def graded_sizes_out(draft: GarmentDraft, chart: SizeChart) -> GradedSizesOut:
     """Grade one garment across a chart's sizes, from its book-example measurements."""
     base = {k: float(v) for k, v in draft.example.get("measurements_mm", {}).items()}

@@ -26,6 +26,7 @@ export function fakeWorkflow(over: Partial<WorkflowServices> = {}): WorkflowServ
     suggestPatterns: vi.fn(async () => []),
     sizeCharts: vi.fn(async () => []),
     gradedSizes: vi.fn(async () => ({ draft_id: "", chart: { name: "", display_name: "", sizes: [], base_size: "", status: "", note: "" }, base_size: "", sizes: [] })),
+    draftGraded: vi.fn(async () => ({ draft_id: "", chart: { name: "", display_name: "", sizes: [], base_size: "", status: "", note: "" }, base_size: "", items: [] })),
     measurementProfile: vi.fn(async () => ({ measurements_mm: {}, updated_at: null })),
     saveMeasurementProfile: vi.fn(async (_id, mm) => ({ measurements_mm: mm, updated_at: "2026-12-13T00:00:00Z" })),
     garmentIntake: vi.fn(async () => {
