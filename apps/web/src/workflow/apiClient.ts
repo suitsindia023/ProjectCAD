@@ -12,6 +12,7 @@ import {
   type GarmentDraft,
   type GarmentIntake,
   type ImageUpload,
+  type GradedDraft,
   type GradedSizes,
   type IntakeResult,
   type MeasurementProfile,
@@ -85,6 +86,8 @@ export function apiWorkflow(baseUrl: string, identity: ApiIdentity, f: Fetch = f
     sizeCharts: async () => (await orNull(call<readonly SizeChartSummary[]>("GET", "/v1/size-charts"))) ?? [],
     gradedSizes: (draftId, chart) =>
       call<GradedSizes>("GET", `/v1/garment-drafts/${encodeURIComponent(draftId)}/sizes/${encodeURIComponent(chart)}`),
+    draftGraded: (id, draftId, chart) =>
+      call<GradedDraft>("POST", `${p(id)}/patterns/draft-graded`, { draft_id: draftId, chart }),
     measurementProfile: async (id) => {
       const empty: MeasurementProfile = { measurements_mm: {}, updated_at: null };
       return (await orNull(call<MeasurementProfile>("GET", `${p(id)}/measurements`))) ?? empty;

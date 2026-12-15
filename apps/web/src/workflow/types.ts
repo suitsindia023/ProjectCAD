@@ -216,6 +216,19 @@ export interface GradedSizes {
   readonly base_size: string;
   readonly sizes: readonly GradedSize[];
 }
+/** One size of a generate-all-sizes run: a full drafted pattern, or an error. */
+export interface GradedDraftItem {
+  readonly size: string;
+  readonly ok: boolean;
+  readonly error?: string | null;
+  readonly result?: DraftPatternResult | null;
+}
+export interface GradedDraft {
+  readonly draft_id: string;
+  readonly chart: SizeChartSummary;
+  readonly base_size: string;
+  readonly items: readonly GradedDraftItem[];
+}
 /** A reusable customer measurement profile (made-to-measure), by code in mm. */
 export interface MeasurementProfile {
   readonly measurements_mm: Readonly<Record<string, number>>;
@@ -354,6 +367,8 @@ export interface WorkflowServices {
   sizeCharts(): Promise<readonly SizeChartSummary[]>;
   /** Grade a garment across a chart's sizes, from its base example. */
   gradedSizes(draftId: string, chart: string): Promise<GradedSizes>;
+  /** Draft a garment at every size of a chart in one call (generate-all-sizes). */
+  draftGraded(projectId: string, draftId: string, chart: string): Promise<GradedDraft>;
   /** The project's saved customer measurements (made-to-measure), empty if none. */
   measurementProfile(projectId: string): Promise<MeasurementProfile>;
   /** Save the project's customer measurements (codes → mm). */

@@ -20,6 +20,7 @@ import { clearPendingStart, peekPendingStart } from "./startHandoff.ts";
 import type {
   DraftPatternRequest,
   DraftPatternResult,
+  GradedDraft,
   GarmentDraft,
   GarmentField,
   GarmentIntake,
@@ -132,6 +133,8 @@ export function DescribeScreen({
   const [suggestions, setSuggestions] = useState<readonly PatternSuggestion[]>([]);
   const [profile, setProfile] = useState<Readonly<Record<string, number>>>({});
   const [charts, setCharts] = useState<readonly SizeChartSummary[]>([]);
+  const [gradedSet, setGradedSet] = useState<GradedDraft | null>(null);
+  const [generating, setGenerating] = useState(false);
   const [values, setValues] = useState<Record<string, Entry>>({});
   const [checked, setChecked] = useState(false);
   const [result, setResult] = useState<DraftPatternResult | null>(null);
@@ -309,6 +312,20 @@ export function DescribeScreen({
       setChecked(false);
     } catch (e) {
       setError(e);
+    }
+  }
+
+  // Generate-all-sizes: draft the whole graded set for a chart in one call.
+  async function generateAllSizes(chartName: string) {
+    if (!draft) return;
+    setGenerating(true);
+    setGradedSet(null);
+    try {
+      setGradedSet(await workflow.draftGraded(projectId, draft.draft_id, chartName));
+    } catch (e) {
+      setError(e);
+    } finally {
+      setGenerating(false);
     }
   }
 
@@ -594,6 +611,21 @@ export function DescribeScreen({
                   </optgroup>
                 ))}
               </select>
+              {charts.map((ch) => (
+                <button
+                  key={ch.name}
+                  type="button"
+                  className="ghost"
+                  disabled={generating}
+                  onClick={() => void generateAllSizes(ch.name)}
+                >
+                  {generating
+                    ? "Generating…"
+                    : charts.length > 1
+                      ? `Generate all ${ch.display_name} sizes`
+                      : "Generate all sizes"}
+                </button>
+              ))}
             </label>
           )}
           <div className="actions">
@@ -726,6 +758,51 @@ export function DescribeScreen({
               </button>
             </div>
           )}
+        </div>
+      )}
+      {gradedSet && gradedSet.items.length > 0 && (
+        <div className="graded-set" aria-label="Graded sizes">
+          <h3>
+            Graded set — {gradedSet.chart.display_name}
+            {gradedSet.chart.status !== "verified" ? " (sample sizes, not verified)" : ""}
+          </h3>
+          <div className="graded-grid">
+            {gradedSet.items.map((it) => (
+              <figure key={it.size} className={it.ok ? "" : "failed"}>
+                {it.ok && it.result ? (
+                  <>
+                    <img
+                      alt={`Pattern in size ${it.size}`}
+                      src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(it.result.svg)}`}
+                    />
+                    <figcaption>
+                      <span className="size">
+                        {it.size}
+                        {it.size === gradedSet.base_size ? " (base)" : ""}
+                      </span>
+                      <button
+                        type="button"
+                        className="ghost"
+                        onClick={() =>
+                          download(
+                            `${fileName(gradedSet.draft_id)}-${it.size}.pattx`,
+                            "application/vnd.pattern-cad.pattx+zip",
+                            Uint8Array.from(atob(it.result!.package.data_base64), (c) => c.charCodeAt(0)),
+                          )
+                        }
+                      >
+                        Download {it.size}
+                      </button>
+                    </figcaption>
+                  </>
+                ) : (
+                  <figcaption className="muted">
+                    {it.size}: {it.error ?? "could not draft"}
+                  </figcaption>
+                )}
+              </figure>
+            ))}
+          </div>
         </div>
       )}
       {editing && result?.display && draft && lastRequest && (

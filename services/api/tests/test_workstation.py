@@ -333,3 +333,33 @@ def test_grading_lists_charts_and_grades_a_garment(ws: tuple[TestClient, dict[st
     assert c.get("/v1/garment-drafts/zarapkar_a_line_frock/sizes/nope", headers=h).status_code == 404
     assert c.get("/v1/garment-drafts/nope/sizes/kids_frocks", headers=h).status_code == 404
     assert c.get("/v1/size-charts").status_code == 404
+
+
+def test_generate_all_sizes_drafts_the_graded_set(ws: tuple[TestClient, dict[str, str], pathlib.Path]) -> None:
+    """One call drafts a garment at every size of a chart; each item is a real pattern."""
+    c, h, _ = ws
+    pid = c.post("/v1/projects", json={"name": "Riya", "garment_family": "frock"}, headers=h).json()["project_id"]
+    r = c.post(
+        f"/v1/projects/{pid}/patterns/draft-graded",
+        json={"draft_id": "zarapkar_a_line_frock", "chart": "kids_frocks"},
+        headers=h,
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    charts = c.get("/v1/size-charts", headers=h).json()
+    kids = next(ch for ch in charts if ch["name"] == "kids_frocks")
+    assert [i["size"] for i in body["items"]] == kids["sizes"]
+    assert all(i["ok"] for i in body["items"]), [i.get("error") for i in body["items"]]
+    for i in body["items"]:
+        assert i["result"]["svg"].startswith("<")  # a real SVG per size
+        assert i["result"]["package"]["size_bytes"] > 0  # a downloadable package per size
+
+    # Unknown chart → 404.
+    assert (
+        c.post(
+            f"/v1/projects/{pid}/patterns/draft-graded",
+            json={"draft_id": "zarapkar_a_line_frock", "chart": "nope"},
+            headers=h,
+        ).status_code
+        == 404
+    )

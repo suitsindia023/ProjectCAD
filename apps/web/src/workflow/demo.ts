@@ -179,6 +179,7 @@ export function demoWorkflow(revisions: readonly Revision[] = []): WorkflowServi
     suggestPatterns: (text) => Promise.resolve(demoSuggest(text)),
     sizeCharts: () => Promise.resolve([]),
     gradedSizes: () => readOnly("Grading"),
+    draftGraded: () => readOnly("Generating all sizes"),
     measurementProfile: () => Promise.resolve({ measurements_mm: {}, updated_at: null }),
     saveMeasurementProfile: () => readOnly("Saving measurements"),
     garmentIntake: () => readOnly("The assistant"),
