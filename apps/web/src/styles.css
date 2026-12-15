@@ -330,3 +330,6 @@ th { font-weight: 500; color: var(--gold); border-bottom: 1px solid var(--gold-d
 .pe-handle.measuring { fill: var(--gold-bright); stroke: var(--gold-deep); }
 .pe-measure-line line { stroke: var(--gold-bright); stroke-width: 1.6; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
 .pe-measure-line text { fill: var(--gold-bright); font-weight: 600; paint-order: stroke; stroke: #0a0908; stroke-width: 4; }
+
+/* Seam-allowance labels in the editor (SPIKE-028). */
+.pe-sa-label { fill: #6b6b6b; font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 3; }

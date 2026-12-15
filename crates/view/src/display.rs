@@ -24,6 +24,10 @@ pub struct DisplaySegment {
     pub on_perimeter: bool,
     /// Model-space polyline (mm) including both endpoints.
     pub points: Vec<Pt>,
+    /// Seam-allowance width (mm) on this sew-perimeter segment, when the piece
+    /// carries allowances (ADR-0003). `None` means no allowance is defined here.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seam_allowance_mm: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -112,6 +116,7 @@ fn project_piece(piece: &PatternPiece, tol: &ToleranceProfile) -> DisplayPiece {
                     role: seg.role,
                     on_perimeter: piece.sew_perimeter.segment_ids.contains(&seg.segment_id),
                     points: pts.into_iter().map(pt).collect(),
+                    seam_allowance_mm: piece.seam_allowance(seg.segment_id),
                 });
             }
             Err(_) => unresolved.push(seg.segment_id.to_string()),

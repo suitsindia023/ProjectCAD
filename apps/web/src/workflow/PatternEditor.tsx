@@ -124,6 +124,8 @@ export function PatternEditor({
   const [measuring, setMeasuring] = useState(false);
   const [measurePts, setMeasurePts] = useState<readonly { code: string; xy: [number, number] }[]>([]);
   const [measuredSeg, setMeasuredSeg] = useState<{ id: string; length: number } | null>(null);
+  // Seam allowance: show/hide the cutting line and label each seam's allowance width.
+  const [showAllowance, setShowAllowance] = useState(true);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const rootRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -253,6 +255,14 @@ export function PatternEditor({
           >
             {measuring ? "Measuring…" : "Measure"}
           </button>
+          <button
+            type="button"
+            className="ghost"
+            aria-pressed={showAllowance}
+            onClick={() => setShowAllowance((s) => !s)}
+          >
+            {showAllowance ? "Seam allowance: on" : "Seam allowance: off"}
+          </button>
           <button type="button" onClick={undo} disabled={history.length === 0 || busy}>
             Undo
           </button>
@@ -332,7 +342,7 @@ export function PatternEditor({
             >
               {view.placed.map(({ piece, dx }) => (
                 <g key={piece.piece_id} className={busy ? "pe-piece busy" : "pe-piece"}>
-                  {piece.cut_line && <path className="pe-cut" d={path(piece.cut_line, dx, true)} />}
+                  {showAllowance && piece.cut_line && <path className="pe-cut" d={path(piece.cut_line, dx, true)} />}
                   {piece.segments.map((s) => (
                     <path
                       key={s.segment_id}
@@ -349,6 +359,25 @@ export function PatternEditor({
                         : {})}
                     />
                   ))}
+                  {showAllowance &&
+                    piece.segments
+                      .filter((s) => s.on_perimeter && s.seam_allowance_mm != null)
+                      .map((s) => {
+                        const mid = s.points[Math.floor(s.points.length / 2)];
+                        if (!mid) return null;
+                        return (
+                          <text
+                            key={`sa-${s.segment_id}`}
+                            className="pe-sa-label"
+                            x={mid[0] + dx}
+                            y={-mid[1]}
+                            fontSize={16 / Math.sqrt(zoom)}
+                            aria-label={`Seam allowance ${mmToCm(s.seam_allowance_mm as number)} cm`}
+                          >
+                            {mmToCm(s.seam_allowance_mm as number)}
+                          </text>
+                        );
+                      })}
                   <path className="pe-grain" d={path(piece.grain, dx)} />
                   {piece.features.map((f) => (
                     <circle key={f.feature_id} className="pe-notch" cx={f.at[0] + dx} cy={-f.at[1]} r={3} />

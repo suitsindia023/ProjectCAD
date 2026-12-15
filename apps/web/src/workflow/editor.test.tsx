@@ -63,12 +63,41 @@ describe("PatternEditor", () => {
     await userEvent.click(screen.getByRole("button", { name: "Point Side waist" }));
     expect(screen.getByLabelText("Measurement").textContent).toMatch(/Distance:\s*[\d.]+ cm.*Side hem.*Side waist/);
     // Clicking a seam switches to its length (and no draft/redraw happens).
-    await userEvent.click(screen.getAllByRole("button", { name: /^Seam / })[0]!);
+    await userEvent.click(screen.getAllByRole("button", { name: /^Seam [0-9a-f]{8}/ })[0]!);
     expect(screen.getByLabelText("Measurement").textContent).toMatch(/Seam length:\s*[\d.]+ cm/);
     expect(wf.draftPattern).not.toHaveBeenCalled(); // measuring never re-drafts
     // Turning the tool off clears the readout.
     await userEvent.click(screen.getByRole("button", { name: "Measuring…" }));
     expect(screen.queryByLabelText("Measurement")).toBeNull();
+  });
+
+  it("shows seam-allowance widths and toggles the cutting line", async () => {
+    // A display whose perimeter seams carry allowances (1 cm sides, 7 cm hem).
+    const withSA = {
+      ...(display as unknown as DisplayList),
+      pieces: (display as unknown as DisplayList).pieces.map((p, i) =>
+        i === 0
+          ? {
+              ...p,
+              cut_line: [[0, 0], [10, 0], [10, 10]],
+              segments: p.segments.map((s, j) => ({
+                ...s,
+                on_perimeter: true,
+                seam_allowance_mm: j === 0 ? 70 : 10,
+              })),
+            }
+          : p,
+      ),
+    };
+    const wf = fakeWorkflow({ draftPattern: vi.fn(async () => result(470)) });
+    const res = { ...result(463), display: withSA as unknown as DisplayList };
+    render(<PatternEditor projectId="p1" workflow={wf} draft={skirt} request={REQUEST} initial={res} />);
+    // Allowance labels are shown by default (7.0 cm hem, 1.0 cm seams).
+    expect(screen.getAllByLabelText("Seam allowance 1.0 cm").length).toBeGreaterThan(0);
+    expect(screen.getByLabelText("Seam allowance 7.0 cm")).toBeTruthy();
+    // Turning it off hides the labels.
+    await userEvent.click(screen.getByRole("button", { name: "Seam allowance: on" }));
+    expect(screen.queryByLabelText("Seam allowance 7.0 cm")).toBeNull();
   });
 
   it("keeps the previous pattern when the kernel refuses an edit", async () => {

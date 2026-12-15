@@ -6,6 +6,8 @@ export interface DisplaySegment {
   readonly role: "perimeter" | "internal" | "construction";
   readonly on_perimeter: boolean;
   readonly points: readonly Pt[];
+  /** Seam-allowance width (mm) on this edge, when the piece carries allowances. */
+  readonly seam_allowance_mm?: number | null;
 }
 export interface DisplayAnchor {
   readonly anchor_id: string;

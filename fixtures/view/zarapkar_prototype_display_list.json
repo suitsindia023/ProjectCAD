@@ -507,6 +507,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "05787cea-c1a1-5d60-a21d-b007097b19f7"
         },
         {
@@ -522,6 +523,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "08528d94-bfaf-5f66-b587-4893b2759bcc"
         },
         {
@@ -565,6 +567,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "1048ba88-ab0c-5e2d-a936-330bba5514dc"
         },
         {
@@ -580,6 +583,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "14226b85-6c13-5293-9883-28e016ca7be7"
         },
         {
@@ -607,6 +611,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "18889480-6d5a-52c6-9697-74a8f5f2e7e6"
         },
         {
@@ -638,6 +643,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "28a5cd01-f8fc-524e-9d93-a970682f2695"
         },
         {
@@ -696,6 +702,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "5037d159-d712-515b-bbba-388fb037635d"
         },
         {
@@ -711,6 +718,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "56558c51-8521-58db-a640-c49d00a7b0b3"
         },
         {
@@ -730,6 +738,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "5b9e9849-3b92-5e72-8b47-28118ad07f5d"
         },
         {
@@ -745,6 +754,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 70.0,
           "segment_id": "650cef32-7ac2-534c-baa1-b5cb6c613bba"
         },
         {
@@ -772,6 +782,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "6665d22b-7373-59a9-8d27-e68953f20044"
         },
         {
@@ -787,6 +798,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "86e07bf4-6ec7-5e89-82e5-7003d9c82ed2"
         },
         {
@@ -814,6 +826,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "b8824131-1181-5439-912c-488098135bcb"
         },
         {
@@ -829,6 +842,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "d2ccf6c8-673a-5c61-98e1-e228bd486d9b"
         },
         {
@@ -848,6 +862,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "d76d9cc2-6f26-50f3-a60a-062e3b1c66c5"
         },
         {
@@ -875,6 +890,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "eda2d14e-9052-5acd-9d06-ecb094c98d5c"
         },
         {
@@ -950,6 +966,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "fc132acd-d851-503e-aa07-12c39cfb6b22"
         },
         {
@@ -977,6 +994,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "fcae2de4-47d0-5fdf-9e40-6c01317938f9"
         }
       ]
@@ -1664,6 +1682,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 70.0,
           "segment_id": "02ea2008-1766-52ef-9369-1f98ff11c673"
         },
         {
@@ -1679,6 +1698,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "04db60e6-4ff9-5f79-ac10-d4d62aa1ffa7"
         },
         {
@@ -1698,6 +1718,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "14b0d696-0b07-53ba-8244-59a604743095"
         },
         {
@@ -1765,6 +1786,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "25e2dd51-d818-5dbb-b912-dcfc1220b19a"
         },
         {
@@ -1780,6 +1802,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "2e628e15-6a1e-5b09-ad56-30bd7861c37f"
         },
         {
@@ -1799,6 +1822,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "363177ae-9991-5e8d-ad10-bcbedb7069e1"
         },
         {
@@ -1814,6 +1838,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "37803137-d309-5dc1-ac21-6a22d28f3094"
         },
         {
@@ -1844,6 +1869,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "40b69b95-ea5f-5709-8afa-aa2a080b6deb"
         },
         {
@@ -1859,6 +1885,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "56cf10e0-3887-5670-8e38-3a2e3574c816"
         },
         {
@@ -1878,6 +1905,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "585743f6-85b0-5dee-a327-57a9ee257b1f"
         },
         {
@@ -1897,6 +1925,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "62a2d225-9114-596e-a947-fba6f9947b24"
         },
         {
@@ -1940,6 +1969,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "6593ecf5-a545-5781-b918-31b1e4c3f29e"
         },
         {
@@ -1955,6 +1985,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "740f1baf-bb3c-5102-b682-b59d64076a67"
         },
         {
@@ -1974,6 +2005,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "b25e64b8-9219-5741-8f1c-0b5b449e7e29"
         },
         {
@@ -1989,6 +2021,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "b4460daa-2045-5cf6-a40e-3129de720fe4"
         },
         {
@@ -2008,6 +2041,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "b53fb6cc-33e0-5ee3-8f64-3d0e35e2d7b5"
         },
         {
@@ -2083,6 +2117,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "b7b2a8ae-6606-534f-ad74-26f5e6c7315b"
         },
         {
@@ -2110,6 +2145,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "ba19dacb-1c6e-54ff-a00d-e7762a4b982b"
         },
         {
@@ -2185,6 +2221,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "bbed7e60-add2-5ab0-bb48-5d09a005367c"
         },
         {
@@ -2212,6 +2249,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "c86b0daf-98d0-5843-ad0f-b5e1c7f96871"
         },
         {
@@ -2239,6 +2277,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "d23cf6cb-39f4-55d0-ae7c-94fe4e589cd1"
         },
         {
@@ -2266,6 +2305,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "dedea29f-0767-5625-bde2-4b05159fa14b"
         },
         {
@@ -2281,6 +2321,7 @@
             ]
           ],
           "role": "perimeter",
+          "seam_allowance_mm": 10.0,
           "segment_id": "f4cb0f4b-35b8-59ad-8b54-49d6618174d3"
         }
       ]
