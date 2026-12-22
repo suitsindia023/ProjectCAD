@@ -330,6 +330,12 @@ export interface DraftPatternRequest {
   readonly scalar_overrides?: Readonly<Record<string, number>>;
   readonly confirmed: true;
 }
+export interface DxfExport {
+  readonly filename: string;
+  readonly size_bytes: number;
+  readonly data_base64: string;
+  readonly media_type: string;
+}
 export interface DraftReportPiece {
   readonly code: string;
   readonly name: string;
@@ -379,6 +385,8 @@ export interface WorkflowServices {
   garmentIntake(projectId: string, text: string, image?: ImageUpload, draftId?: string): Promise<GarmentIntake>;
   draftPattern(projectId: string, request: DraftPatternRequest): Promise<DraftPatternResult>;
   // (DraftPatternRequest carries optional scalar_overrides; see its definition.)
+  /** Export the drafted pattern to AAMA/ASTM-style DXF for other CAD tools. */
+  exportDxf(projectId: string, request: DraftPatternRequest): Promise<DxfExport>;
   /** Chat instruction → proposed edits (nothing is applied). */
   patternEdit(
     projectId: string,

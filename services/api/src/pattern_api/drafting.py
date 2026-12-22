@@ -251,6 +251,48 @@ class GradedDraftResponse(BaseModel):
     items: list[GradedDraftItem]
 
 
+class DxfExportResponse(BaseModel):
+    draft_id: str
+    filename: str
+    size_bytes: int
+    data_base64: str
+    media_type: Literal["application/dxf"] = "application/dxf"
+
+
+def run_dxf_export(
+    kernel_cli: str, kernel_timeout_s: float, catalogue: list[GarmentDraft], body: DraftPatternRequest
+) -> DxfExportResponse:
+    """Draft the pattern, then export it to AAMA/ASTM-style DXF for other CAD tools.
+
+    Reuses the exact draft inputs (measurements, edits, overrides), so the DXF is
+    the same pattern the editor shows. The kernel's ``dxf-export`` reads the
+    ``.pattx`` package and writes the DXF.
+    """
+    resp, g = run_draft(kernel_cli, kernel_timeout_s, catalogue, body)
+    pattx = base64.b64decode(resp.package.data_base64)
+    with tempfile.TemporaryDirectory(prefix="pcad-dxf-") as tmp:
+        t = pathlib.Path(tmp)
+        (t / "in.pattx").write_bytes(pattx)
+        try:
+            proc = subprocess.run(  # noqa: S603 - fixed binary, argument list, no shell
+                [kernel_cli, "dxf-export", str(t / "in.pattx"), "--out", str(t / "out.dxf")],
+                capture_output=True,
+                timeout=kernel_timeout_s,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as e:
+            raise ApiError(504, "kernel_timeout", "The pattern kernel did not finish in time.") from e
+        if proc.returncode != 0:
+            raise ApiError(422, "dxf_failed", "Could not export this pattern to DXF.")
+        dxf = (t / "out.dxf").read_bytes()
+    return DxfExportResponse(
+        draft_id=g.draft_id,
+        filename=f"{g.draft_id}.dxf",
+        size_bytes=len(dxf),
+        data_base64=base64.b64encode(dxf).decode(),
+    )
+
+
 def run_graded_draft(
     kernel_cli: str, kernel_timeout_s: float, catalogue: list[GarmentDraft], draft_id: str, chart: SizeChart
 ) -> GradedDraftResponse:
@@ -412,6 +454,7 @@ class DraftPatternRequest(BaseModel):
             if not (0.0 <= mm <= 100_000):
                 raise ValueError(f"override {name} out of range")
         return v
+
     # The person confirms every value before the kernel drafts (no AI value is used unconfirmed).
     confirmed: Literal[True]
 

@@ -229,6 +229,28 @@ export function PatternEditor({
 
   const movePoint = (point: string, dx: number, dy: number) => commit(current.values, addMove(current.edits, point, dx, dy));
 
+  async function downloadDxf() {
+    setBusy(true);
+    setError(null);
+    try {
+      const pick = (fs: readonly GarmentField[]) =>
+        Object.fromEntries(fs.map((f) => [f.code, current.values[f.code] ?? 0]));
+      const dxf = await workflow.exportDxf(projectId, {
+        draft_id: draft.draft_id,
+        measurements_mm: pick(draft.measurements),
+        params_mm: pick(draft.parameters),
+        point_edits: current.edits,
+        ...(Object.keys(current.overrides).length > 0 ? { scalar_overrides: current.overrides } : {}),
+        confirmed: true,
+      });
+      download(dxf.filename, "application/dxf", Uint8Array.from(atob(dxf.data_base64), (c) => c.charCodeAt(0)));
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function applyProposals(line: number, proposals: readonly EditProposal[]) {
     let values: Values = current.values;
     let edits: readonly PointEdit[] = current.edits;
@@ -757,6 +779,9 @@ export function PatternEditor({
               </button>
               <button type="button" className="ghost" onClick={() => download(`${draft.draft_id}-edited.svg`, "image/svg+xml", current.result.svg)}>
                 Download drawing (.svg)
+              </button>
+              <button type="button" className="ghost" disabled={busy} onClick={() => void downloadDxf()}>
+                Download for other CAD (.dxf)
               </button>
             </div>
           </section>

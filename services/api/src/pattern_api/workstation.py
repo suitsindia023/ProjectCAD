@@ -51,6 +51,7 @@ from pydantic import BaseModel, Field, field_validator
 from .drafting import (
     DraftPatternRequest,
     DraftPatternResponse,
+    DxfExportResponse,
     GarmentDraftsOut,
     GarmentIntakeRequest,
     GarmentIntakeResponse,
@@ -67,6 +68,7 @@ from .drafting import (
     graded_sizes_out,
     mock_gateway,
     run_draft,
+    run_dxf_export,
     run_graded_draft,
     run_intake,
     run_pattern_edit,
@@ -372,6 +374,11 @@ def create_app(cfg: WorkstationConfig) -> FastAPI:
             if d.draft_id == draft_id:
                 return graded_sizes_out(d, sc)
         raise ApiError(404, "not_found", "Garment draft not found.")
+
+    @api.post("/projects/{project_id}/patterns/export-dxf", response_model=DxfExportResponse)
+    def export_dxf(project_id: uuid.UUID, body: DraftPatternRequest, t: Tenant) -> DxfExportResponse:
+        store.get(project_id)
+        return run_dxf_export(cfg.kernel_cli, cfg.kernel_timeout_s, catalogue, body)
 
     @api.post("/projects/{project_id}/patterns/draft-graded", response_model=GradedDraftResponse)
     def draft_graded(project_id: uuid.UUID, body: GradedDraftRequest, t: Tenant) -> GradedDraftResponse:

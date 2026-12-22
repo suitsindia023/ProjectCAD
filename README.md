@@ -143,6 +143,7 @@ docs/            Design docs, architecture decisions, governance
 - [x] Editor tools: measure, walk seams, seam allowances (show & change), darts & notches
 - [ ] Verified size charts set by a pattern maker (shipped charts are sample data)
 - [ ] Editing darts and whole pieces (add / move / rotate) through the engine
+- [x] Export to DXF from the web app (opens in Gerber, Optitex and other CAD)
 - [ ] Marker / lay planning and fabric-usage estimates
 - [ ] Connect a production AI provider (a deterministic mock is used for now)
 - [ ] Image analysis for style cues from reference photos

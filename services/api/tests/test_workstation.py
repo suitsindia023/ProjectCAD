@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import pathlib
 import uuid
@@ -369,9 +370,7 @@ def test_scalar_override_changes_the_seam_allowance(ws: tuple[TestClient, dict[s
     """Overriding the seam_allowance constant re-drafts with wider allowances."""
     c, h, _ = ws
     pid = c.post("/v1/projects", json={"name": "P", "garment_family": "skirt"}, headers=h).json()["project_id"]
-    base_inputs = json.loads(
-        (ROOT / "fixtures/drafts/zarapkar_four_gore_skirt/inputs_book_example.json").read_text()
-    )
+    base_inputs = json.loads((ROOT / "fixtures/drafts/zarapkar_four_gore_skirt/inputs_book_example.json").read_text())
     body = {
         "draft_id": "zarapkar_four_gore_skirt",
         "measurements_mm": base_inputs["measurements_mm"],
@@ -396,3 +395,24 @@ def test_scalar_override_changes_the_seam_allowance(ws: tuple[TestClient, dict[s
     # A bad override value is rejected by validation.
     bad = c.post(draft_url, json={**body, "scalar_overrides": {"seam_allowance": -1}}, headers=h)
     assert bad.status_code == 422
+
+
+def test_export_dxf_returns_a_dxf_file(ws: tuple[TestClient, dict[str, str], pathlib.Path]) -> None:
+    """A drafted pattern can be exported to DXF for other CAD tools."""
+    c, h, _ = ws
+    pid = c.post("/v1/projects", json={"name": "P", "garment_family": "skirt"}, headers=h).json()["project_id"]
+    base = json.loads((ROOT / "fixtures/drafts/zarapkar_four_gore_skirt/inputs_book_example.json").read_text())
+    body = {
+        "draft_id": "zarapkar_four_gore_skirt",
+        "measurements_mm": base["measurements_mm"],
+        "params_mm": base.get("params_mm", {}),
+        "confirmed": True,
+    }
+    r = c.post(f"/v1/projects/{pid}/patterns/export-dxf", json=body, headers=h)
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["filename"].endswith(".dxf") and out["size_bytes"] > 0
+    dxf = base64.b64decode(out["data_base64"])
+    assert b"SECTION" in dxf and b"EOF" in dxf  # a real DXF document
+    # Needs identity like the other routes.
+    assert c.post(f"/v1/projects/{pid}/patterns/export-dxf", json=body).status_code == 404

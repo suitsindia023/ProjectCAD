@@ -138,6 +138,15 @@ describe("PatternEditor", () => {
     expect(screen.queryByLabelText("Dart D1: 4.0 by 10.0 cm")).toBeNull();
   });
 
+  it("exports the pattern to DXF with the current edits", async () => {
+    const exportDxf = vi.fn(async () => ({ filename: "skirt.dxf", size_bytes: 12, data_base64: "ZHhmZmlsZQ==", media_type: "application/dxf" }));
+    const wf = fakeWorkflow({ draftPattern: vi.fn(async () => result(470)), exportDxf });
+    render(<PatternEditor projectId="p1" workflow={wf} draft={skirt} request={REQUEST} initial={result(463)} />);
+    await userEvent.click(screen.getByRole("button", { name: /Download for other CAD/ }));
+    await waitFor(() => expect(exportDxf).toHaveBeenCalled());
+    expect(exportDxf).toHaveBeenLastCalledWith("p1", expect.objectContaining({ draft_id: skirt.draft_id, confirmed: true }));
+  });
+
   it("changing the seam allowance records a scalar override and re-drafts", async () => {
     const base = display as unknown as DisplayList;
     const withSA = {

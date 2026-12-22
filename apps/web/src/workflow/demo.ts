@@ -184,6 +184,7 @@ export function demoWorkflow(revisions: readonly Revision[] = []): WorkflowServi
     saveMeasurementProfile: () => readOnly("Saving measurements"),
     garmentIntake: () => readOnly("The assistant"),
     draftPattern: (_p, req) => recordedDraft(req),
+    exportDxf: () => readOnly("Exporting DXF"),
     patternEdit: () => readOnly("The editing assistant"),
     registries: () => Promise.resolve(demoRegistries()),
     intakeMeasurements: () => readOnly("The assistant"),

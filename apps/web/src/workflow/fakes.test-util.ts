@@ -35,6 +35,7 @@ export function fakeWorkflow(over: Partial<WorkflowServices> = {}): WorkflowServ
     draftPattern: vi.fn(async () => {
       throw new Error("not stubbed");
     }),
+    exportDxf: vi.fn(async () => ({ filename: "pattern.dxf", size_bytes: 10, data_base64: "ZHhm", media_type: "application/dxf" })),
     patternEdit: vi.fn(async () => {
       throw new Error("not stubbed");
     }),
