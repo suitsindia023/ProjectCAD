@@ -29,7 +29,7 @@ Most "AI fashion" tools generate images. Pattern CAD generates **geometry you ca
 - **Find the nearest pattern from plain words.** A semantic picker (retrieval/RAG over the library) ranks the garments closest in meaning to your request — "a loose A-line dress for a little girl" finds the A-line frock — so you start from the closest existing block.
 - **Make it to measure.** Save a customer's measurements once and reuse them across any pattern, or fill a pattern from a standard size.
 - **Grade across sizes.** Produce one garment in a whole range of sizes at once, each a real pattern, not a stretched drawing.
-- **Edit and check like a pattern maker.** In the browser editor: move points, measure distances and seam lengths, walk two seams to check they sew together, read each seam's allowance and change it, and see darts and notches with their sizes.
+- **Edit and check like a pattern maker.** In the browser editor: move points, measure distances and seam lengths, walk two seams to check they sew together, read and change seam allowances, see darts and notches with their sizes, lay the pieces on fabric to estimate cloth usage, and export to DXF for other CAD.
 
 ---
 
@@ -144,7 +144,7 @@ docs/            Design docs, architecture decisions, governance
 - [ ] Verified size charts set by a pattern maker (shipped charts are sample data)
 - [ ] Editing darts and whole pieces (add / move / rotate) through the engine
 - [x] Export to DXF from the web app (opens in Gerber, Optitex and other CAD)
-- [ ] Marker / lay planning and fabric-usage estimates
+- [x] Marker / lay planning with fabric-usage estimate (first-pass bounding-box lay)
 - [ ] Connect a production AI provider (a deterministic mock is used for now)
 - [ ] Image analysis for style cues from reference photos
 - [ ] Learning from pattern-maker corrections, building a growing set of expert-verified patterns

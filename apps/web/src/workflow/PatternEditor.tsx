@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import type { DisplayList, DisplayPiece, DisplaySegment } from "../cad/displayList.ts";
 import { distanceMm, mmToCm, seamMatch, segmentLengthMm } from "../cad/measure.ts";
 import { collectDarts, matchNotches } from "../cad/darts.ts";
+import { packMarker, type Marker, type PieceShape } from "../cad/marker.ts";
 import { Notice } from "./Notice.tsx";
 import type {
   DraftPatternRequest,
@@ -189,6 +190,25 @@ export function PatternEditor({
   }, [display]);
   const overriddenSa = current.overrides["seam_allowance"];
   const [saText, setSaText] = useState("");
+  // Marker / lay planning: pack the pieces on a fabric width and estimate usage.
+  const [fabricCm, setFabricCm] = useState("112");
+  const [marker, setMarker] = useState<Marker | null>(null);
+
+  // A piece's perimeter points in y-down marker axes (same orientation as drawn).
+  function perimeterDown(p: DisplayPiece): [number, number][] {
+    return p.segments.filter((s) => s.on_perimeter).flatMap((s) => s.points.map(([x, y]) => [x, -y] as [number, number]));
+  }
+  function layoutMarker() {
+    const widthMm = Math.round(Number(fabricCm) * 10);
+    if (!(widthMm > 0)) return;
+    const shapes: PieceShape[] = (display?.pieces ?? []).map((p) => ({
+      id: p.piece_id,
+      label: p.piece_code,
+      points: perimeterDown(p),
+    }));
+    setMarker(packMarker(shapes, widthMm, 10));
+  }
+  const pieceById = new Map((display?.pieces ?? []).map((p) => [p.piece_id, p]));
 
   /** Re-draft with new values/edits; the change is kept only if the kernel accepts it. */
   async function commit(
@@ -787,6 +807,67 @@ export function PatternEditor({
           </section>
         </aside>
       </div>
+
+      <section className="pe-marker" aria-label="Marker layout">
+        <div className="pe-marker-head">
+          <h4>Marker / fabric layout</h4>
+          <label>
+            Fabric width (cm){" "}
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={fabricCm}
+              onChange={(e) => setFabricCm(e.target.value)}
+              aria-label="Fabric width (cm)"
+            />
+          </label>
+          <button type="button" onClick={layoutMarker}>
+            Lay out pieces
+          </button>
+          {marker && (
+            <span className="pe-marker-stats">
+              Length <strong>{(marker.lengthMm / 10).toFixed(1)} cm</strong> · width{" "}
+              {(marker.widthMm / 10).toFixed(0)} cm · fabric use{" "}
+              <strong>{Math.round(marker.efficiency * 100)}%</strong>
+              {marker.anyUnplaceable ? " · some pieces are wider than the fabric" : ""}
+            </span>
+          )}
+        </div>
+        {marker && marker.lengthMm > 0 && (
+          <svg
+            className="pe-marker-svg"
+            viewBox={`-20 -20 ${marker.widthMm + 40} ${marker.lengthMm + 40}`}
+            preserveAspectRatio="xMidYMin meet"
+            role="img"
+            aria-label="Fabric marker preview"
+          >
+            <rect className="fabric" x={0} y={0} width={marker.widthMm} height={marker.lengthMm} />
+            {marker.placements.map((pl) => {
+              const piece = pieceById.get(pl.id);
+              if (!piece) return null;
+              return (
+                <g key={pl.id} className={pl.fits ? "pe-marker-piece" : "pe-marker-piece over"}>
+                  {piece.segments
+                    .filter((s) => s.on_perimeter)
+                    .map((s) => (
+                      <path
+                        key={s.segment_id}
+                        d={path(
+                          s.points.map(([x, y]) => [x + pl.offsetX, -y + pl.offsetY] as [number, number]),
+                          0,
+                        )}
+                      />
+                    ))}
+                  <text x={pl.x + pl.w / 2} y={pl.y + pl.h / 2} fontSize={Math.max(18, marker.widthMm / 40)}>
+                    {pl.label}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        )}
+      </section>
 
       <section className="pe-chat" aria-label="Edit chat">
         <h4>Ask for a change</h4>

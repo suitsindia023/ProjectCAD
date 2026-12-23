@@ -347,3 +347,16 @@ th { font-weight: 500; color: var(--gold); border-bottom: 1px solid var(--gold-d
 /* Seam-allowance edit control (SPIKE-030). */
 .pe-sa-edit { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pe-sa-edit input { width: 72px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--gold-deep); background: var(--bg); color: var(--paper); }
+
+/* Marker / lay planning (SPIKE-031). */
+.pe-marker { margin-top: 20px; border-top: 1px solid var(--gold-deep); padding-top: 14px; }
+.pe-marker-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pe-marker-head h4 { margin: 0; color: var(--gold-bright); }
+.pe-marker-head input { width: 80px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--gold-deep); background: var(--bg); color: var(--paper); }
+.pe-marker-stats { font-size: 14px; color: var(--paper); }
+.pe-marker-stats strong { color: var(--gold-bright); }
+.pe-marker-svg { width: 100%; max-height: 320px; margin-top: 12px; background: var(--paper); border-radius: 8px; }
+.pe-marker-svg .fabric { fill: #fbf7ec; stroke: #caa44a; stroke-width: 4; vector-effect: non-scaling-stroke; }
+.pe-marker-piece path { fill: rgba(120,120,120,.12); stroke: #3a3a3a; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.pe-marker-piece.over path { stroke: #c0392b; fill: rgba(192,57,43,.12); }
+.pe-marker-piece text { fill: #555; text-anchor: middle; dominant-baseline: middle; font-weight: 600; }

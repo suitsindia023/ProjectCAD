@@ -138,6 +138,21 @@ describe("PatternEditor", () => {
     expect(screen.queryByLabelText("Dart D1: 4.0 by 10.0 cm")).toBeNull();
   });
 
+  it("lays out the pieces on a fabric width and reports usage", async () => {
+    const wf = fakeWorkflow({ draftPattern: vi.fn(async () => result(470)) });
+    render(<PatternEditor projectId="p1" workflow={wf} draft={skirt} request={REQUEST} initial={result(463)} />);
+    const width = screen.getByLabelText("Fabric width (cm)") as HTMLInputElement;
+    await userEvent.clear(width);
+    await userEvent.type(width, "150");
+    await userEvent.click(screen.getByRole("button", { name: "Lay out pieces" }));
+    const svg = await screen.findByRole("img", { name: "Fabric marker preview" });
+    expect(svg).toBeTruthy();
+    // The stats line reports length, width and a fabric-use percentage.
+    const section = screen.getByLabelText("Marker layout");
+    expect(section.textContent).toMatch(/width\s*150 cm/);
+    expect(section.textContent).toMatch(/fabric use\s*\d+%/);
+  });
+
   it("exports the pattern to DXF with the current edits", async () => {
     const exportDxf = vi.fn(async () => ({ filename: "skirt.dxf", size_bytes: 12, data_base64: "ZHhmZmlsZQ==", media_type: "application/dxf" }));
     const wf = fakeWorkflow({ draftPattern: vi.fn(async () => result(470)), exportDxf });
